@@ -386,6 +386,7 @@ struct Index {
   }
 
   // ---------------- 学习通 tab（对齐原版 ui/screens/ChaoxingScreen.kt） ----------------
+  // 尺寸单位 fp/vp，与 Compose 的 sp/dp 一一对应；系统字体缩放会同步放大，与原版一致
   private cxSubText(): string {
     if (!this.cxLoggedIn) {
       return '同步课程、作业与任务点进度';
@@ -420,13 +421,14 @@ struct Index {
     return $rawfile('ic_description.svg');    // Description
   }
 
-  // 原版顶部：titleLarge「学习通」+ 右侧 Notifications（未登录时 0.35 透明度）
+  // 顶部：titleLarge「学习通」+ 右侧 Notifications（未登录 0.35 透明度，48dp 触控区）
   @Builder
   cxHeader() {
     Row() {
       Text('学习通')
         .fontFamily(FONT_MEDIUM)
-        .fontSize(25)
+        .fontSize(22)
+        .lineHeight(28)
         .fontWeight(FontWeight.Medium)
         .fontColor(C_INK)
         .layoutWeight(1)
@@ -438,8 +440,8 @@ struct Index {
           .fillColor(C_INK_SOFT)
           .opacity(this.cxLoggedIn ? 1 : 0.35)
       }
-      .width(40)
-      .height(40)
+      .width(48)
+      .height(48)
       .alignContent(Alignment.Center)
       .onClick(() => {
         promptAction.showToast({ message: this.cxLoggedIn ? '暂无新消息' : '登录后可查看消息' });
@@ -450,7 +452,7 @@ struct Index {
     .alignItems(VerticalAlign.Center)
   }
 
-  // 账号卡：未登录 = 方形图标盒 + 标题/副标题 + 实心「登录」按钮
+  // 账号卡：52dp 方角图标盒 + 标题/副标题 + 方角实心「登录」按钮
   @Builder
   cxAccountCard() {
     Row() {
@@ -460,34 +462,38 @@ struct Index {
           .height(28)
           .fillColor(C_ACCENT)
       }
-      .width(50)
-      .height(50)
+      .width(52)
+      .height(52)
       .alignContent(Alignment.Center)
-      .backgroundColor('#1FE54728')   // accent 12% 叠在纸色上
+      .backgroundColor('#1FE54728')   // accent 12%
 
       Column() {
         Text(this.cxLoggedIn ? (this.cxName.length > 0 ? this.cxName : '已登录学习通') : '登录学习通')
           .fontFamily(FONT_MEDIUM)
-          .fontSize(21.5)
+          .fontSize(16)
+          .lineHeight(24)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(this.cxSubText())
           .fontFamily(FONT_REGULAR)
-          .fontSize(17)
-          .lineHeight(22)
+          .fontSize(12)
+          .lineHeight(16)
           .fontColor(C_INK_SOFT)
-          .margin({ top: 6 })
+          .margin({ top: 3 })
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-      .margin({ left: 14, right: 10 })
+      .margin({ left: 14 })
 
       if (this.cxLoggedIn) {
         Text('退出')
           .fontFamily(FONT_REGULAR)
-          .fontSize(15)
+          .fontSize(12)
+          .lineHeight(16)
           .fontColor(C_INK_SOFT)
           .padding({ left: 10, right: 10, top: 6, bottom: 6 })
           .onClick(() => {
@@ -499,21 +505,22 @@ struct Index {
             });
           })
       } else {
-        // 原版是方角实心按钮（primaryColor 底 + onPrimary 白字）
+        // 原版 Box(background=primary, padding h16 v8) + labelLarge 白字
         Text('登录')
           .fontFamily(FONT_MEDIUM)
-          .fontSize(16)
+          .fontSize(14)
+          .lineHeight(20)
           .fontWeight(FontWeight.Medium)
           .fontColor(Color.White)
           .backgroundColor(C_ACCENT)
-          .padding({ left: 17, right: 17, top: 10, bottom: 10 })
+          .padding({ left: 16, right: 16, top: 8, bottom: 8 })
           .onClick(() => {
             router.pushUrl({ url: 'pages/ChaoxingLogin' });
           })
       }
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 23, bottom: 21 })
+    .padding(20)
     .alignItems(VerticalAlign.Center)
     .borderRadius(20)
     .clip(true)
@@ -531,16 +538,17 @@ struct Index {
     Row() {
       Text(title)
         .fontFamily(FONT_MEDIUM)
-        .fontSize(20)
+        .fontSize(14)
+        .lineHeight(20)
         .fontWeight(FontWeight.Medium)
         .fontColor(C_INK_SOFT)
     }
     .width('100%')
-    .padding({ left: 4, right: 4 })
+    .padding({ left: 4, right: 4, top: 4, bottom: 4 })
     .margin({ top: mTop, bottom: mBot })
   }
 
-  // 「我的课程」入口卡：School 图标 + 标题 + 课程数 + chevron
+  // 「我的课程」入口卡
   @Builder
   cxCourseEntry() {
     Row() {
@@ -557,28 +565,30 @@ struct Index {
       Column() {
         Text('我的课程')
           .fontFamily(FONT_MEDIUM)
-          .fontSize(20)
+          .fontSize(14)
+          .lineHeight(20)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK)
         Text(this.cxCourseText())
           .fontFamily(FONT_REGULAR)
-          .fontSize(17)
-          .lineHeight(21)
+          .fontSize(12)
+          .lineHeight(16)
           .fontColor(C_INK_SOFT)
-          .margin({ top: 6 })
+          .margin({ top: 3 })
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-      .margin({ left: 10 })
+      .margin({ left: 14 })
 
       Image($rawfile('ic_chevron_right.svg'))
         .width(22)
         .height(22)
         .fillColor(C_INK_SOFT)
         .opacity(0.4)
+        .margin({ right: 4 })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 19, bottom: 21 })
+    .padding({ left: 16, right: 16, top: 18, bottom: 18 })
     .alignItems(VerticalAlign.Center)
     .borderRadius(20)
     .clip(true)
@@ -593,10 +603,10 @@ struct Index {
     })
   }
 
-  // 快捷入口：4 张等宽卡，未登录时图标 accent 0.35 / 文字 0.45
+  // 快捷入口：4 张等宽卡（spacedBy 12），未登录时图标 0.35 / 文字 0.45
   @Builder
   cxQuickEntries() {
-    Row({ space: 16 }) {
+    Row({ space: 12 }) {
       ForEach(this.cxQuickLabels, (label: string, idx: number) => {
         Column() {
           Stack() {
@@ -606,19 +616,20 @@ struct Index {
               .fillColor(C_ACCENT)
               .opacity(this.cxLoggedIn ? 1 : 0.35)
           }
-          .width(36)
-          .height(36)
+          .width(40)
+          .height(40)
           .alignContent(Alignment.Center)
 
           Text(label)
             .fontFamily(FONT_REGULAR)
-            .fontSize(15)
+            .fontSize(12)
+            .lineHeight(16)
             .fontColor(C_INK_SOFT)
             .opacity(this.cxLoggedIn ? 1 : 0.45)
-            .margin({ top: 6 })
+            .margin({ top: 7 })
         }
         .layoutWeight(1)
-        .padding({ top: 20, bottom: 20 })
+        .padding({ top: 16, bottom: 16 })
         .alignItems(HorizontalAlign.Center)
         .borderRadius(20)
         .clip(true)
@@ -649,15 +660,15 @@ struct Index {
     Column() {
       this.cxHeader()
       Scroll() {
-        Column() {
+        Column({ space: 12 }) {
           this.cxAccountCard()
-          this.cxSection('我的课程', 22, 18)
+          this.cxSection('我的课程', 4, 0)
           this.cxCourseEntry()
-          this.cxSection('快捷入口', 25, 20)
+          this.cxSection('快捷入口', 8, 0)
           this.cxQuickEntries()
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 8, bottom: 32 })
+        .padding({ left: 16, right: 16, top: 8, bottom: 88 })
       }
       .width('100%')
       .layoutWeight(1)
@@ -668,185 +679,253 @@ struct Index {
     .height('100%')
   }
 
-  // ---------------- 我的 tab（设置中心，聚合全部入口） ----------------
+  // ---------------- 我的 tab（对齐原版 ui/screens/MyScreen.kt） ----------------
+  @Builder
+  myMenuRow(icon: Resource, title: string, desc: string, action: () => void) {
+    Row() {
+      Image(icon)
+        .width(26)
+        .height(26)
+        .fillColor(C_ACCENT)
+
+      Column() {
+        Text(title)
+          .fontFamily(FONT_MEDIUM)
+          .fontSize(16)
+          .lineHeight(24)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_INK)
+        Text(desc)
+          .fontFamily(FONT_REGULAR)
+          .fontSize(12)
+          .lineHeight(16)
+          .fontColor(C_INK_SOFT)
+          .margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .margin({ left: 16 })
+
+      Image($rawfile('ic_arrow_forward.svg'))
+        .width(20)
+        .height(20)
+        .fillColor(C_INK_SOFT)
+        .opacity(0.5)
+    }
+    .width('100%')
+    .padding(16)
+    .alignItems(VerticalAlign.Center)
+    .onClick(action)
+  }
+
+  // 1dp 白色分隔线（原版 HorizontalDivider white 45%）
+  @Builder
+  myDivider() {
+    Row()
+      .width('100%')
+      .height(1)
+      .backgroundColor('#73FFFFFF')
+  }
+
+  @Builder
+  mySection(title: string) {
+    Row() {
+      Text(title)
+        .fontFamily(FONT_MEDIUM)
+        .fontSize(14)
+        .lineHeight(20)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(C_INK_SOFT)
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8 })
+  }
+
   @Builder
   myView() {
     Column() {
+      // 顶栏：titleLarge「我的」，无右侧动作
+      Row() {
+        Text('我的')
+          .fontFamily(FONT_MEDIUM)
+          .fontSize(22)
+          .lineHeight(28)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_INK)
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .padding({ left: 8, right: 8, top: 12, bottom: 12 })
+
       Scroll() {
-        Column() {
-          Text('我的')
-            .fontFamily(FONT_MEDIUM)
-            .fontSize(22)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(C_INK)
-            .width('100%')
-            .padding({ left: 20, right: 20, top: 16, bottom: 14 })
-
-          // 课程列表
+        Column({ space: 12 }) {
+          // 校徽 + 名称 + 版本 + 校训（不加底板）
           Column() {
-            Row() {
-              Text('课程')
-                .fontFamily(FONT_REGULAR)
-          .fontSize(15)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(C_INK)
-              Blank()
-              Text(`${this.courses.length} 条`)
-                .fontFamily(FONT_REGULAR)
-          .fontSize(12)
-                .fontColor(C_MUTED)
-            }
-            .width('100%')
-            .padding({ left: 14, right: 14, top: 12, bottom: 8 })
-
-            if (this.courses.length === 0) {
-              Text('还没有课程，去课表页点右上角「添加」')
-                .fontFamily(FONT_REGULAR)
-          .fontSize(12)
-                .fontColor(C_MUTED)
-                .padding({ left: 14, bottom: 14 })
-            } else {
-              ForEach(this.courses, (c: CourseItem) => {
-                Row() {
-                  Column() {
-                    Text(c.name)
-                      .fontFamily(FONT_REGULAR)
-          .fontSize(14)
-                      .fontColor(C_INK)
-                    Text(`第${c.weekNumber}周 · 周${WEEK_LABELS[c.dayOfWeek - 1].replace('周', '')}`)
-                      .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-                      .fontColor(C_MUTED)
-                      .margin({ top: 3 })
-                  }
-                  .alignItems(HorizontalAlign.Start)
-                  .layoutWeight(1)
-                  Text('›')
-                    .fontFamily(FONT_REGULAR)
-          .fontSize(18)
-                    .fontColor(C_MUTED)
-                }
-                .width('100%')
-                .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-                .border({ width: { top: 1 }, color: C_LINE })
-                .onClick(() => router.pushUrl({ url: 'pages/CourseEditor', params: { id: c.id } }))
-              }, (c: CourseItem) => c.id.toString())
-            }
+            Image($rawfile('ic_jxust_logo.png'))
+              .width(94)
+              .height(94)
+              .objectFit(ImageFit.Contain)
+              .interpolation(ImageInterpolation.High)
+            Text('江理课程表')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(16)
+              .lineHeight(24)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(C_INK)
+              .margin({ top: 16 })
+            Text('v2.2.1')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(14)
+              .lineHeight(20)
+              .fontColor(C_INK_SOFT)
+              .margin({ top: 4 })
+            Text('志存高远，责任为先')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(12)
+              .lineHeight(16)
+              .fontColor(C_INK_SOFT)
+              .opacity(0.8)
+              .margin({ top: 8 })
           }
           .width('100%')
-          .backgroundColor(C_CARD)
-          .borderRadius(12)
-          .margin({ left: 12, right: 12, bottom: 12 })
+          .padding({ top: 24, bottom: 24 })
+          .alignItems(HorizontalAlign.Center)
 
-          // 功能入口
+          this.mySection('功能')
+
           Column() {
-            Row() {
-              Column() {
-                Text('导入课表')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(14)
-                  .fontColor(C_INK)
-                Text('教务 HTML / 纯文本')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-                  .fontColor(C_MUTED)
-                  .margin({ top: 2 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
-            }
-            .width('100%')
-            .padding(14)
-            .border({ width: { bottom: 1 }, color: C_LINE })
-            .onClick(() => router.pushUrl({ url: 'pages/ImportPage' }))
-
-            Row() {
-              Column() {
-                Text('课表分享码')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(14)
-                  .fontColor(C_INK)
-                Text('SCD v3 · 与安卓端互通')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-                  .fontColor(C_MUTED)
-                  .margin({ top: 2 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
-            }
-            .width('100%')
-            .padding(14)
-            .border({ width: { bottom: 1 }, color: C_LINE })
-            .onClick(() => router.pushUrl({ url: 'pages/SharePage' }))
-
-            Row() {
-              Column() {
-                Text('学习信息')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(14)
-                  .fontColor(C_INK)
-                Text('考试安排 · 成绩 · 培养方案')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-                  .fontColor(C_MUTED)
-                  .margin({ top: 2 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
-            }
-            .width('100%')
-            .padding(14)
-            .border({ width: { bottom: 1 }, color: C_LINE })
-            .onClick(() => router.pushUrl({ url: 'pages/OtherInfoPage' }))
-
-            Row() {
-              Column() {
-                Text('开学日期与节次时间')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(14)
-                  .fontColor(C_INK)
-                Text('用于计算当前周次')
-                  .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-                  .fontColor(C_MUTED)
-                  .margin({ top: 2 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
-            }
-            .width('100%')
-            .padding(14)
-            .onClick(() => router.pushUrl({ url: 'pages/SettingsPage' }))
+            this.myMenuRow($rawfile('ic_calendar_view_week.svg'), '课表管理', '管理多个课表', () => {
+              promptAction.showToast({ message: '当前版本固定单课表' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_download.svg'), '导入课表', '从教务系统导入新课表', () => {
+              router.pushUrl({ url: 'pages/ImportPage' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_sync.svg'), '更新其它信息', '单独导入考试/成绩/培养方案', () => {
+              router.pushUrl({ url: 'pages/OtherInfoPage' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_event.svg'), '考试安排', '查看本学期考试安排', () => {
+              router.pushUrl({ url: 'pages/OtherInfoPage' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_grade.svg'), '成绩查询', '查看历史成绩和绩点', () => {
+              promptAction.showToast({ message: '请在「更新其它信息」中导入成绩' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_book.svg'), '培养方案', '查看培养方案和执行计划', () => {
+              promptAction.showToast({ message: '请在「更新其它信息」中导入培养方案' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_share.svg'), '导出课表', '导出当前课表数据', () => {
+              router.pushUrl({ url: 'pages/SharePage' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_qrcode.svg'), '分享课表', '生成分享码或从分享码导入', () => {
+              router.pushUrl({ url: 'pages/SharePage' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_settings.svg'), '设置', '课表、小部件、通知与 AI 设置', () => {
+              router.pushUrl({ url: 'pages/SettingsPage' });
+            })
           }
           .width('100%')
-          .backgroundColor(C_CARD)
-          .borderRadius(12)
-          .margin({ left: 12, right: 12, bottom: 12 })
+          .borderRadius(20)
+          .clip(true)
+          .linearGradient({ angle: 180, colors: [['#2EFFFFFF', 0.0], ['#0FFFFFFF', 1.0]] })
+          .border({ width: 1, color: '#7AFFFFFF', radius: 20 })
 
-          Text('江理课程表 · 鸿蒙版 1.0.0')
-            .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-            .fontColor(C_MUTED)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .margin({ top: 16 })
-          Text('基于 8319Schedule 复刻 · GPL-3.0')
-            .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-            .fontColor(C_MUTED)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .margin({ top: 4, bottom: 12 })
+          this.mySection('AI 助手')
+
+          Column() {
+            this.myMenuRow($rawfile('ic_chat.svg'), 'AI助手', '用AI帮你管理信息', () => {
+              promptAction.showToast({ message: 'AI 助手暂未开放' });
+            })
+            this.myDivider()
+            this.myMenuRow($rawfile('ic_camera.svg'), 'AI导入（敬请期待）', '拍照或上传课表图片识别导入', () => {
+              promptAction.showToast({ message: '敬请期待' });
+            })
+          }
+          .width('100%')
+          .borderRadius(20)
+          .clip(true)
+          .linearGradient({ angle: 180, colors: [['#2EFFFFFF', 0.0], ['#0FFFFFFF', 1.0]] })
+          .border({ width: 1, color: '#7AFFFFFF', radius: 20 })
+
+          Row().height(8)
+          this.mySection('关于')
+
+          Column() {
+            Text('关于江理课程表')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(16)
+              .lineHeight(24)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(C_INK)
+            Text('欢迎使用江理课程表，支持从教务系统一键导入课表、培养方案、考试时间、考试成绩，支持分享课表、多课表切换、将课表导出为日历文件、查看成绩可视化图等。')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(14)
+              .lineHeight(20)
+              .fontColor(C_INK_SOFT)
+              .margin({ top: 8 })
+            Text('鸣谢')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(16)
+              .lineHeight(24)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(C_INK)
+              .margin({ top: 16 })
+            Text('虚拟现实技术 许晨\n电气工程及其自动化 陶学帅\n材料成型与控制工程 宁佳俊\n软件工程 李翰深\n软件工程 林惠康\n虚拟现实技术 张志凯\n软件工程 徐强\n化学工程与工艺 曾庆灵\n化学工程与工艺 李强\n计算机科学与技术 黄川云\n机械电子工程 郭超\n网络空间安全 朱祥云\nZero_One工作室\n(排名不分先后)')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(12)
+              .lineHeight(16)
+              .fontColor(C_INK_SOFT)
+              .margin({ top: 4 })
+            Text('特别鸣谢')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(16)
+              .lineHeight(24)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(C_INK)
+              .margin({ top: 12 })
+            Text('拾光课程表\n本项目初期曾向拾光课程表借鉴教务系统课表导入经验')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(12)
+              .lineHeight(16)
+              .fontColor(C_INK_SOFT)
+              .margin({ top: 4 })
+            Text('交流群')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(16)
+              .lineHeight(24)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(C_INK)
+              .margin({ top: 12 })
+            Text('1137435565')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(12)
+              .lineHeight(16)
+              .fontColor(C_INK_SOFT)
+              .margin({ top: 4 })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .padding(16)
+          .borderRadius(20)
+          .clip(true)
+          .linearGradient({ angle: 180, colors: [['#2EFFFFFF', 0.0], ['#0FFFFFFF', 1.0]] })
+          .border({ width: 1, color: '#7AFFFFFF', radius: 20 })
+
+          Row().height(80)
         }
         .width('100%')
+        .padding({ left: 16, right: 16, top: 16, bottom: 16 })
       }
       .width('100%')
       .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')
