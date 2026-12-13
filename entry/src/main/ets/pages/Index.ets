@@ -1,19 +1,36 @@
 import router from '@ohos.router';
 import { courseStore } from '../model/Store';
-import { CourseItem, SemesterSettings, defaultSettings, timeRangeText, DEFAULT_PERIOD_TIMES, PeriodTime } from '../model/Course';
+import { CourseItem, SemesterSettings, defaultSettings, DEFAULT_PERIOD_TIMES, PeriodTime } from '../model/Course';
 import { calculateCurrentWeek, weekDates, WEEK_LABELS, chineseNumber } from '../model/WeekCalculator';
+import { dailyQuote } from '../model/DailyQuote';
 import { CourseCardView } from '../components/CourseCard';
-import { C_BG, C_SURFACE, C_INK, C_INK_SOFT, C_LINE, C_ACCENT, C_ACCENT_SOFT } from '../ui/Theme';
+import {
+  C_BG, C_CARD, C_INK, C_INK_SOFT, C_MUTED, C_LINE, C_LINE_STRONG,
+  C_ACCENT, C_ACCENT_SOFT
+} from '../ui/Theme';
 
+/**
+ * 主界面 —— 视觉与交互精确对齐 Android 版 ScheduleScreen + MainActivity 底部导航
+ * 顶部：M月d日 · 周X + 描边胶囊「第N周 ▾」 / 「+ 添加」
+ * 每日诗句横幅（左侧 accent 竖条）
+ * 5×7 方角课表网格，今日列高亮
+ * 底部：液态玻璃悬浮导航（课表 / 学习通 / 我的）
+ */
 @Entry
 @Component
 struct Index {
   @State week: number = 1;
+  @State realWeek: number = 1;
   @State courses: CourseItem[] = [];
   @State settings: SemesterSettings = defaultSettings();
   @State dates: string[] = [];
   @State activeTab: number = 0;
   @State showAllWeeks: boolean = false;
+  @State showQuote: boolean = true;
+  @State navWidth: number = 0;
+
+  private tabLabels: string[] = ['课表', '学习通', '我的'];
+  private quote: string = dailyQuote();
 
   aboutToAppear(): void {
     this.refresh();
@@ -27,9 +44,9 @@ struct Index {
     await courseStore.load();
     this.settings = courseStore.settings;
     this.courses = courseStore.courses.slice();
-    const realWeek: number = calculateCurrentWeek(this.settings.startDate, this.settings.maxWeeks);
+    this.realWeek = calculateCurrentWeek(this.settings.startDate, this.settings.maxWeeks);
     if (this.week < 1 || this.week > this.settings.maxWeeks) {
-      this.week = realWeek;
+      this.week = this.realWeek;
     }
     this.dates = weekDates(this.settings.startDate, this.week);
   }
@@ -54,11 +71,26 @@ struct Index {
 
   private openEditor(course?: CourseItem): void {
     const id: number = course ? course.id : 0;
-    const defaultDay: number = 1;
     router.pushUrl({
       url: 'pages/CourseEditor',
-      params: { id: id, week: this.week, day: defaultDay }
+      params: { id: id, week: this.week, day: 1 }
     });
+  }
+
+  /** 今天的列索引 0-6（Date.getDay: 0=周日） */
+  private todayIndex(): number {
+    const d: number = new Date().getDay();
+    return d === 0 ? 6 : d - 1;
+  }
+
+  private isToday(idx: number): boolean {
+    return this.week === this.realWeek && idx === this.todayIndex();
+  }
+
+  /** 顶部日期文案：M月d日 · 周X */
+  private todayText(): string {
+    const now: Date = new Date();
+    return `${now.getMonth() + 1}月${now.getDate()}日 · ${WEEK_LABELS[this.todayIndex()]}`;
   }
 
   private coursesForCell(day: number, period: number): CourseItem[] {
@@ -70,121 +102,182 @@ struct Index {
     );
   }
 
+  private weekNumbers(): number[] {
+    const result: number[] = [];
+    for (let i: number = 1; i <= this.settings.maxWeeks; i++) {
+      result.push(i);
+    }
+    return result;
+  }
+
+  // ---------------- 顶部标题（对齐 ScheduleHeader） ----------------
+  @Builder
+  headerView() {
+    Row() {
+      Column() {
+        Text(this.todayText())
+          .fontSize(22)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_INK)
+        Row() {
+          Text(`第 ${chineseNumber(this.week)} 周`)
+            .fontSize(11)
+            .fontColor(C_INK_SOFT)
+          Text(' ▾')
+            .fontSize(12)
+            .fontColor(C_MUTED)
+        }
+        .border({ width: 1, color: C_LINE_STRONG, radius: 100 })
+        .padding({ left: 11, right: 11, top: 4, bottom: 4 })
+        .margin({ top: 7 })
+        .onClick(() => { this.showAllWeeks = true; })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Row() {
+        Text('+')
+          .fontSize(16)
+          .fontColor(C_INK_SOFT)
+          .margin({ right: 4 })
+        Text('添加')
+          .fontSize(11)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_INK_SOFT)
+      }
+      .border({ width: 1, color: C_LINE_STRONG, radius: 100 })
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+      .onClick(() => this.openEditor())
+    }
+    .width('100%')
+    .padding({ left: 20, right: 16, top: 14, bottom: 10 })
+  }
+
+  // ---------------- 每日诗句横幅（对齐 QuoteBanner） ----------------
+  @Builder
+  quoteBanner() {
+    if (this.showQuote) {
+      Row() {
+        Column()
+          .width(3)
+          .height(30)
+          .backgroundColor(C_ACCENT)
+          .borderRadius(2)
+        Text(this.quote)
+          .fontSize(12)
+          .fontColor(C_INK_SOFT)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+          .margin({ left: 10, right: 8 })
+        Text('×')
+          .fontSize(18)
+          .fontColor(C_MUTED)
+          .onClick(() => { this.showQuote = false; })
+      }
+      .width('100%')
+      .padding({ left: 32, right: 32, top: 4, bottom: 10 })
+    }
+  }
+
+  // ---------------- 周次选择弹窗（对齐 WeekPickerDialog，4×5 方角） ----------------
   @Builder
   weekPicker() {
     Column() {
       Row() {
-        Text('选择周次')
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(C_INK)
-        Blank()
-        Text('关闭')
-          .fontSize(14)
-          .fontColor(C_ACCENT)
-          .onClick(() => { this.showAllWeeks = false; })
+        Column() {
+          Text('选择周次')
+            .fontSize(18)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(C_INK)
+          Text(`当前第 ${this.week} 周`)
+            .fontSize(11)
+            .fontColor(C_MUTED)
+            .margin({ top: 3 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+        Row() {
+          Text('本周')
+            .fontSize(11)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(C_ACCENT)
+        }
+        .border({ width: 1, color: C_ACCENT })
+        .padding({ left: 12, right: 12, top: 5, bottom: 5 })
+        .onClick(() => this.goWeek(this.realWeek))
       }
       .width('100%')
-      .padding({ left: 18, right: 18, top: 14, bottom: 10 })
+      .padding({ left: 18, right: 18, bottom: 18 })
 
       Grid() {
-        ForEach(this.weekNumbers(),
-          (w: number) => {
-            GridItem() {
-              Text(`第${w}周`)
-                .fontSize(13)
-                .fontColor(w === this.week ? C_SURFACE : C_INK)
-                .padding({ left: 8, right: 8, top: 8, bottom: 8 })
-                .backgroundColor(w === this.week ? C_ACCENT : C_ACCENT_SOFT)
-                .borderRadius(8)
-                .onClick(() => this.goWeek(w))
-            }
-          }, (w: number) => w.toString())
+        ForEach(this.weekNumbers(), (w: number) => {
+          GridItem() {
+            Text(`${w}`)
+              .fontSize(14)
+              .fontWeight(w === this.week ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(w === this.week ? C_CARD : C_INK)
+              .textAlign(TextAlign.Center)
+              .width('100%')
+              .height('100%')
+          }
+          .backgroundColor(w === this.week ? C_ACCENT : '#00000000')
+          .border({ width: 1, color: w === this.week ? C_ACCENT : C_LINE })
+          .onClick(() => this.goWeek(w))
+        }, (w: number) => w.toString())
       }
       .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
-      .rowsGap(8)
-      .columnsGap(8)
-      .padding({ left: 18, right: 18, bottom: 20 })
+      .rowsTemplate('1fr 1fr 1fr 1fr')
+      .width('100%')
+      .height(220)
+      .padding({ left: 18, right: 18 })
+
+      Text('点击周次直接切换，左右滑动课表也可以翻周')
+        .fontSize(10)
+        .fontColor(C_MUTED)
+        .textAlign(TextAlign.Center)
+        .width('100%')
+        .margin({ top: 10, bottom: 14 })
     }
     .width('100%')
-    .backgroundColor(C_SURFACE)
-    .borderRadius({ topLeft: 16, topRight: 16 })
+    .backgroundColor(C_CARD)
   }
 
+  // ---------------- 课表页 ----------------
   @Builder
   scheduleView() {
     Column() {
-      // 顶部标题与周次切换
+      this.headerView()
+      this.quoteBanner()
+
+      // 周几表头（与课程网格左侧时间列同宽对齐）
       Row() {
-        Column() {
-          Text('江理课程表')
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(C_INK)
-          Text(this.dates.length > 0 ? `${this.dates[0]} - ${this.dates[6]}` : '')
-            .fontSize(12)
-            .fontColor(C_INK_SOFT)
-            .margin({ top: 2 })
-        }
-        .alignItems(HorizontalAlign.Start)
-
-        Blank()
-
-        Text('导入')
-          .fontSize(13)
-          .fontColor(C_ACCENT)
-          .padding({ left: 10, right: 10 })
-          .onClick(() => router.pushUrl({ url: 'pages/ImportPage' }))
-
-        Row() {
-          Text('‹')
-            .fontSize(24)
-            .fontColor(C_INK)
-            .padding({ left: 10, right: 10 })
-            .onClick(() => this.changeWeek(-1))
-          Text(`第${chineseNumber(this.week)}周`)
-            .fontSize(14)
-            .fontColor(C_INK)
-            .padding({ left: 4, right: 4 })
-            .onClick(() => { this.showAllWeeks = true; })
-          Text('›')
-            .fontSize(24)
-            .fontColor(C_INK)
-            .padding({ left: 10, right: 10 })
-            .onClick(() => this.changeWeek(1))
-        }
-        .backgroundColor(C_SURFACE)
-        .borderRadius(20)
-        .height(36)
-        .alignItems(VerticalAlign.Center)
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 12, bottom: 10 })
-
-      // 表头
-      Row() {
-        Text('')
-          .width(38)
+        Text('').width(36)
         ForEach(WEEK_LABELS, (label: string, idx: number) => {
           Column() {
             Text(label.replace('周', ''))
-              .fontSize(12)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(C_INK)
-            Text(this.dates.length > idx ? this.dates[idx] : '')
               .fontSize(10)
-              .fontColor(C_INK_SOFT)
+              .lineHeight(11)
+              .fontWeight(this.isToday(idx) ? FontWeight.Medium : FontWeight.Medium)
+              .fontColor(this.isToday(idx) ? C_ACCENT : C_MUTED)
+            Text(this.dates.length > idx ? this.dates[idx] : '')
+              .fontSize(11)
+              .lineHeight(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.isToday(idx) ? C_ACCENT : C_INK_SOFT)
+              .margin({ top: 1 })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Center)
+          .padding({ top: 4, bottom: 4 })
+          .backgroundColor(this.isToday(idx) ? C_ACCENT_SOFT : '#00000000')
         }, (label: string) => label)
       }
       .width('100%')
-      .padding({ left: 12, right: 12, bottom: 6 })
-      .backgroundColor(C_SURFACE)
-      .borderRadius({ topLeft: 12, topRight: 12 })
+      .padding({ left: 8, right: 8 })
+      .border({ width: { bottom: 1 }, color: C_LINE })
 
-      // 课表主体：5 大节 x 7 天
+      // 5 大节 × 7 天
       ForEach(DEFAULT_PERIOD_TIMES, (p: PeriodTime, row: number) => {
         Row() {
           Column() {
@@ -193,14 +286,14 @@ struct Index {
               .fontWeight(FontWeight.Medium)
               .fontColor(C_INK)
             Text(p.startTime)
-              .fontSize(9)
-              .fontColor(C_INK_SOFT)
+              .fontSize(8)
+              .fontColor(C_MUTED)
             Text(p.endTime)
-              .fontSize(9)
-              .fontColor(C_INK_SOFT)
+              .fontSize(8)
+              .fontColor(C_MUTED)
           }
-          .width(38)
-          .height(78)
+          .width(36)
+          .height(80)
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
 
@@ -214,7 +307,7 @@ struct Index {
               }, (c: CourseItem) => c.id.toString())
             }
             .layoutWeight(1)
-            .height(78)
+            .height(80)
             .border({ width: { right: 1, bottom: 1 }, color: C_LINE })
             .onClick(() => {
               router.pushUrl({
@@ -227,314 +320,296 @@ struct Index {
         .width('100%')
       }, (p: PeriodTime) => p.period.toString())
 
-      Text(`共 ${this.coursesForWeekCount()} 条课程 · 第${chineseNumber(this.week)}周`)
-        .fontSize(11)
-        .fontColor(C_INK_SOFT)
-        .margin({ top: 12, bottom: 4 })
-        .width('100%')
+      Text('左右滑动切换周次')
+        .fontSize(10)
+        .fontColor(C_MUTED)
         .textAlign(TextAlign.Center)
+        .width('100%')
+        .padding({ top: 6, bottom: 6 })
     }
     .width('100%')
-    .backgroundColor(C_SURFACE)
+    .backgroundColor(C_CARD)
     .borderRadius(12)
     .margin({ left: 12, right: 12, top: 4, bottom: 16 })
-    .padding({ bottom: 12 })
+    .padding({ bottom: 6 })
   }
 
-  private weekNumbers(): number[] {
-    const result: number[] = [];
-    for (let i: number = 1; i <= this.settings.maxWeeks; i++) {
-      result.push(i);
-    }
-    return result;
-  }
-
-  private coursesForWeekCount(): number {
-    return this.courses.filter((c: CourseItem) => c.weekNumber === this.week).length;
-  }
-
+  // ---------------- 学习通 tab（合规占位） ----------------
   @Builder
-  listView() {
+  studyView() {
     Column() {
-      Row() {
-        Text('课程列表')
-          .fontSize(18)
+      Text('学习通')
+        .fontSize(22)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(C_INK)
+        .width('100%')
+        .padding({ left: 20, right: 20, top: 16, bottom: 14 })
+
+      Column() {
+        Text('鸿蒙版暂不提供学习通登录与数据抓取')
+          .fontSize(15)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK)
-        Blank()
-        Text(`${this.courses.length} 条`)
-          .fontSize(13)
+        Text('该功能涉及第三方账号 Cookie 与授权，出于隐私与应用上架合规考虑未包含在本版本中。')
+          .fontSize(12)
           .fontColor(C_INK_SOFT)
+          .margin({ top: 10 })
+          .lineHeight(18)
+        Text('考试、成绩、培养方案等数据，可在「我的 → 学习信息」中从教务页面 HTML 导入。')
+          .fontSize(12)
+          .fontColor(C_INK_SOFT)
+          .margin({ top: 10 })
+          .lineHeight(18)
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 14, bottom: 8 })
-
-      if (this.courses.length === 0) {
-        Column() {
-          Text('还没有课程')
-            .fontSize(15)
-            .fontColor(C_INK_SOFT)
-          Text('点击右下角 + 添加第一门课程')
-            .fontSize(12)
-            .fontColor(C_INK_SOFT)
-            .margin({ top: 6 })
-        }
-        .width('100%')
-        .height(180)
-        .justifyContent(FlexAlign.Center)
-      } else {
-        List() {
-          ForEach(this.courses, (c: CourseItem) => {
-            ListItem() {
-              Row() {
-                Column() {
-                  Text(c.name)
-                    .fontSize(14)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(C_INK)
-                  Text(`第${c.weekNumber}周 · 周${WEEK_LABELS[c.dayOfWeek - 1].replace('周', '')} · ${timeRangeText(c.startPeriod, c.endPeriod)}`)
-                    .fontSize(11)
-                    .fontColor(C_INK_SOFT)
-                    .margin({ top: 3 })
-                  if (c.classroom.length > 0) {
-                    Text(c.classroom + (c.teacher.length > 0 ? ` · ${c.teacher}` : ''))
-                      .fontSize(11)
-                      .fontColor(C_INK_SOFT)
-                      .margin({ top: 2 })
-                  }
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-                Text('›')
-                  .fontSize(20)
-                  .fontColor(C_INK_SOFT)
-              }
-              .width('100%')
-              .padding(14)
-              .backgroundColor(C_SURFACE)
-              .borderRadius(10)
-              .onClick(() => router.pushUrl({ url: 'pages/CourseEditor', params: { id: c.id } }))
-            }
-          }, (c: CourseItem) => c.id.toString())
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .padding({ left: 12, right: 12 })
-      }
-    }
-    .width('100%')
-    .height('100%')
-  }
-
-  @Builder
-  moreView() {
-    Column() {
-      Text('更多')
-        .fontSize(18)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(C_INK)
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 14, bottom: 10 })
-
-      Column() {
-        Row() {
-          Column() {
-            Text('课表分享码')
-              .fontSize(15)
-              .fontColor(C_INK)
-            Text('SCD v3 · 与安卓端互通，生成或导入课表')
-              .fontSize(11)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 4 })
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-          Text('›').fontSize(22).fontColor(C_INK_SOFT)
-        }
-        .width('100%')
-        .padding(14)
-        .onClick(() => router.pushUrl({ url: 'pages/SharePage' }))
-      }
-      .width('100%')
-      .backgroundColor(C_SURFACE)
+      .backgroundColor(C_CARD)
       .borderRadius(12)
-      .margin({ bottom: 10 })
-
-      Column() {
-        Row() {
-          Column() {
-            Text('学习信息')
-              .fontSize(15)
-              .fontColor(C_INK)
-            Text('考试安排 · 成绩 · 培养方案，从教务 HTML 导入')
-              .fontSize(11)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 4 })
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-          Text('›').fontSize(22).fontColor(C_INK_SOFT)
-        }
-        .width('100%')
-        .padding(14)
-        .onClick(() => router.pushUrl({ url: 'pages/OtherInfoPage' }))
-      }
-      .width('100%')
-      .backgroundColor(C_SURFACE)
-      .borderRadius(12)
-      .margin({ bottom: 10 })
-
-      Text('全部功能均为本地实现，不上传任何数据。')
-        .fontSize(11)
-        .fontColor(C_INK_SOFT)
-        .width('100%')
-        .margin({ top: 8, left: 4 })
-    }
-    .width('100%')
-    .height('100%')
-    .padding({ left: 16, right: 16, bottom: 16 })
-  }
-
-  @Builder
-  settingsView() {
-    Column() {
-      Text('设置')
-        .fontSize(18)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(C_INK)
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 14, bottom: 10 })
-
-      Column() {
-        Row() {
-          Column() {
-            Text('导入课表')
-              .fontSize(14)
-              .fontColor(C_INK)
-            Text('从教务 HTML 或纯文本导入')
-              .fontSize(11)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 2 })
-          }
-          .alignItems(HorizontalAlign.Start)
-          Blank()
-          Text('›')
-            .fontSize(18)
-            .fontColor(C_INK_SOFT)
-        }
-        .width('100%')
-        .padding(14)
-        .border({ width: { bottom: 1 }, color: C_LINE })
-        .onClick(() => router.pushUrl({ url: 'pages/ImportPage' }))
-
-        Row() {
-          Column() {
-            Text('开学日期')
-              .fontSize(14)
-              .fontColor(C_INK)
-            Text('用于计算当前周次')
-              .fontSize(11)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 2 })
-          }
-          .alignItems(HorizontalAlign.Start)
-          Blank()
-          Text(new Date(this.settings.startDate > 0 ? this.settings.startDate : 0).toDateString())
-            .fontSize(12)
-            .fontColor(C_INK_SOFT)
-        }
-        .width('100%')
-        .padding(14)
-        .onClick(() => router.pushUrl({ url: 'pages/SettingsPage' }))
-
-        Row() {
-          Column() {
-            Text('课程数据管理')
-              .fontSize(14)
-              .fontColor(C_INK)
-            Text('清空后不可恢复')
-              .fontSize(11)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 2 })
-          }
-          .alignItems(HorizontalAlign.Start)
-          Blank()
-          Text('›')
-            .fontSize(18)
-            .fontColor(C_INK_SOFT)
-        }
-        .width('100%')
-        .padding(14)
-        .onClick(() => router.pushUrl({ url: 'pages/SettingsPage' }))
-      }
-      .width('100%')
+      .padding(18)
       .margin({ left: 12, right: 12 })
-      .backgroundColor(C_SURFACE)
-      .borderRadius(12)
-
-      Text('江理课程表 · 鸿蒙版 1.0.0')
-        .fontSize(11)
-        .fontColor(C_INK_SOFT)
-        .margin({ top: 20 })
-      Text('基于 8319Schedule 复刻 · GPL-3.0')
-        .fontSize(11)
-        .fontColor(C_INK_SOFT)
-        .margin({ top: 4 })
     }
     .width('100%')
     .height('100%')
   }
 
-  build() {
-    Stack() {
-      Tabs({ index: this.activeTab }) {
-        TabContent() {
-          Scroll() { this.scheduleView() }
+  // ---------------- 我的 tab（设置中心，聚合全部入口） ----------------
+  @Builder
+  myView() {
+    Column() {
+      Scroll() {
+        Column() {
+          Text('我的')
+            .fontSize(22)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(C_INK)
             .width('100%')
-            .height('100%')
-            .scrollable(ScrollDirection.Vertical)
-        }
-        .tabBar('课表')
+            .padding({ left: 20, right: 20, top: 16, bottom: 14 })
 
-        TabContent() {
-          this.listView()
-        }
-        .tabBar('课程')
+          // 课程列表
+          Column() {
+            Row() {
+              Text('课程')
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(C_INK)
+              Blank()
+              Text(`${this.courses.length} 条`)
+                .fontSize(12)
+                .fontColor(C_MUTED)
+            }
+            .width('100%')
+            .padding({ left: 14, right: 14, top: 12, bottom: 8 })
 
-        TabContent() {
-          this.settingsView()
-        }
-        .tabBar('设置')
+            if (this.courses.length === 0) {
+              Text('还没有课程，去课表页点右上角「添加」')
+                .fontSize(12)
+                .fontColor(C_MUTED)
+                .padding({ left: 14, bottom: 14 })
+            } else {
+              ForEach(this.courses, (c: CourseItem) => {
+                Row() {
+                  Column() {
+                    Text(c.name)
+                      .fontSize(14)
+                      .fontColor(C_INK)
+                    Text(`第${c.weekNumber}周 · 周${WEEK_LABELS[c.dayOfWeek - 1].replace('周', '')}`)
+                      .fontSize(11)
+                      .fontColor(C_MUTED)
+                      .margin({ top: 3 })
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
+                  Text('›')
+                    .fontSize(18)
+                    .fontColor(C_MUTED)
+                }
+                .width('100%')
+                .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+                .border({ width: { top: 1 }, color: C_LINE })
+                .onClick(() => router.pushUrl({ url: 'pages/CourseEditor', params: { id: c.id } }))
+              }, (c: CourseItem) => c.id.toString())
+            }
+          }
+          .width('100%')
+          .backgroundColor(C_CARD)
+          .borderRadius(12)
+          .margin({ left: 12, right: 12, bottom: 12 })
 
-        TabContent() {
-          this.moreView()
+          // 功能入口
+          Column() {
+            Row() {
+              Column() {
+                Text('导入课表')
+                  .fontSize(14)
+                  .fontColor(C_INK)
+                Text('教务 HTML / 纯文本')
+                  .fontSize(11)
+                  .fontColor(C_MUTED)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Text('›').fontSize(18).fontColor(C_MUTED)
+            }
+            .width('100%')
+            .padding(14)
+            .border({ width: { bottom: 1 }, color: C_LINE })
+            .onClick(() => router.pushUrl({ url: 'pages/ImportPage' }))
+
+            Row() {
+              Column() {
+                Text('课表分享码')
+                  .fontSize(14)
+                  .fontColor(C_INK)
+                Text('SCD v3 · 与安卓端互通')
+                  .fontSize(11)
+                  .fontColor(C_MUTED)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Text('›').fontSize(18).fontColor(C_MUTED)
+            }
+            .width('100%')
+            .padding(14)
+            .border({ width: { bottom: 1 }, color: C_LINE })
+            .onClick(() => router.pushUrl({ url: 'pages/SharePage' }))
+
+            Row() {
+              Column() {
+                Text('学习信息')
+                  .fontSize(14)
+                  .fontColor(C_INK)
+                Text('考试安排 · 成绩 · 培养方案')
+                  .fontSize(11)
+                  .fontColor(C_MUTED)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Text('›').fontSize(18).fontColor(C_MUTED)
+            }
+            .width('100%')
+            .padding(14)
+            .border({ width: { bottom: 1 }, color: C_LINE })
+            .onClick(() => router.pushUrl({ url: 'pages/OtherInfoPage' }))
+
+            Row() {
+              Column() {
+                Text('开学日期与节次时间')
+                  .fontSize(14)
+                  .fontColor(C_INK)
+                Text('用于计算当前周次')
+                  .fontSize(11)
+                  .fontColor(C_MUTED)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Text('›').fontSize(18).fontColor(C_MUTED)
+            }
+            .width('100%')
+            .padding(14)
+            .onClick(() => router.pushUrl({ url: 'pages/SettingsPage' }))
+          }
+          .width('100%')
+          .backgroundColor(C_CARD)
+          .borderRadius(12)
+          .margin({ left: 12, right: 12, bottom: 12 })
+
+          Text('江理课程表 · 鸿蒙版 1.0.0')
+            .fontSize(11)
+            .fontColor(C_MUTED)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .margin({ top: 16 })
+          Text('基于 8319Schedule 复刻 · GPL-3.0')
+            .fontSize(11)
+            .fontColor(C_MUTED)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .margin({ top: 4, bottom: 12 })
         }
-        .tabBar('更多')
+        .width('100%')
+      }
+      .width('100%')
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  // ---------------- 液态玻璃底部导航（对齐 MainActivity BottomNav） ----------------
+  @Builder
+  liquidNav() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      // 滑动液滴指示器
+      if (this.navWidth > 0) {
+        Column()
+          .width(this.navWidth / 3 - 10)
+          .height(54)
+          .backgroundColor('#9EFFFFFF')
+          .borderRadius(27)
+          .translate({ x: this.activeTab * (this.navWidth / 3) + 5, y: 5 })
+          .animation({ duration: 280, curve: Curve.Smooth })
+      }
+      // 三个 tab
+      Row() {
+        ForEach(this.tabLabels, (label: string, idx: number) => {
+          Column() {
+            Text(label)
+              .fontSize(13)
+              .fontWeight(this.activeTab === idx ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(this.activeTab === idx ? C_ACCENT : C_INK_SOFT)
+          }
+          .layoutWeight(1)
+          .height('100%')
+          .justifyContent(FlexAlign.Center)
+          .onClick(() => { this.activeTab = idx; })
+        }, (label: string) => label)
       }
       .width('100%')
       .height('100%')
-      .barBackgroundColor(C_SURFACE)
-      .barPosition(BarPosition.End)
-      .onChange((idx: number) => { this.activeTab = idx; })
+    }
+    .width('100%')
+    .height(64)
+    .borderRadius(32)
+    .backgroundColor('#3DFFFFFF')
+    .border({ width: 1, color: '#8CFFFFFF' })
+    .clip(true)
+    .shadow({ radius: 14, color: '#33000000', offsetX: 0, offsetY: 4 })
+    .margin({ left: 24, right: 24, bottom: 10 })
+    .onAreaChange((oldValue: Area, newValue: Area) => {
+      this.navWidth = Number(newValue.width);
+    })
+  }
 
-      if (this.activeTab < 2) {
-        Button('+')
-          .fontSize(28)
-          .fontWeight(FontWeight.Lighter)
-          .width(54)
-          .height(54)
-          .backgroundColor(C_ACCENT)
-          .fontColor(C_SURFACE)
-          .borderRadius(27)
-          .position({ x: 'calc(100% - 78px)', y: 'calc(100% - 148px)' })
-          .onClick(() => this.openEditor())
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column() {
+        if (this.activeTab === 0) {
+          Scroll() {
+            this.scheduleView()
+          }
+          .width('100%')
+          .height('100%')
+          .scrollable(ScrollDirection.Vertical)
+        } else if (this.activeTab === 1) {
+          this.studyView()
+        } else {
+          this.myView()
+        }
       }
+      .width('100%')
+      .height('100%')
+      .padding({ bottom: 84 })
+
+      this.liquidNav()
 
       if (this.showAllWeeks) {
         Column() {
           Row()
             .width('100%')
-            .height('100%')
+            .layoutWeight(1)
             .backgroundColor('#66000000')
             .onClick(() => { this.showAllWeeks = false; })
           this.weekPicker()

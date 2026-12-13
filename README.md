@@ -2,7 +2,21 @@
 
 江西理工大学课程表的 HarmonyOS 原生客户端，基于 Android 版 [8319Schedule](https://github.com/feng114514-int/8319Schedule) 复刻。
 
-当前版本为 **V3**：在 V2（教务 HTML / 纯文本课表导入 + 冲突检测）基础上，新增**课表分享码（SCD v3，与安卓端互通）**、**考试 / 成绩 / 培养方案导入与展示**、**桌面课表卡片**。全部功能均在本机完成解析与存储，不上传数据、不使用 Cookie 或抓包信息。
+当前版本为 **V3.1（视觉对齐版）**：在 V3（课表分享码 SCD v3、考试 / 成绩 / 培养方案、桌面卡片）基础上，将主界面**视觉与交互精确对齐 Android 原版**——Studio 调色板、顶部日期与描边胶囊、每日诗句横幅、方角课程卡片、液态玻璃悬浮底部导航。全部功能均在本机完成解析与存储，不上传数据、不使用 Cookie 或抓包信息。
+
+## 视觉对齐说明（V3.1）
+
+主界面按 Android 版 `ScheduleScreen` / `MainActivity` / `StudioPalette` 逐项复刻：
+
+| 视觉元素 | Android 原版 | 鸿蒙版实现 |
+|---|---|---|
+| 调色板 | StudioPalette.WARM（accent `#E54728`、paper `#F8F4EF`、card `#FEFBF8`） | `ui/Theme.ets` 精确对齐 |
+| 顶部标题 | `M月d日 · 周X` + 描边胶囊「第 N 周 ▾」/「+ 添加」 | `headerView()` |
+| 每日诗句 | `DailyQuote` 570 条，按天固定 | `model/DailyQuote.ets`（561 条）+ `quoteBanner()` |
+| 课表网格 | 5 大节 × 7 天，方角、今日列高亮、`base` 10% 叠 card 卡片 | `scheduleView()` + `CourseCardView` |
+| 底部导航 | 液态玻璃胶囊 + 滑动液滴，课表/学习通/我的 | `liquidNav()`（悬浮 Stack + 位移动画） |
+
+学习通 tab 为合规占位页：涉及第三方账号 Cookie 与授权的功能不纳入本版本，改为说明与教务 HTML 导入引导。
 
 ## 技术栈
 
