@@ -1,5 +1,5 @@
 import { CourseItem } from '../model/Course';
-import { C_INK, C_INK_SOFT, hex8, overlayOnCard } from '../ui/Theme';
+import { C_INK, C_INK_SOFT, hex8, overlayOnCard, FONT_REGULAR } from '../ui/Theme';
 
 /**
  * 课表格子里的课程卡片 —— 精确对应 Kotlin ui/components/CourseCard.kt
@@ -26,6 +26,7 @@ export struct CourseCardView {
 
       Column() {
         Text(this.course.name)
+          .fontFamily(FONT_REGULAR)
           .fontSize(12)
           .lineHeight(14)
           .fontWeight(FontWeight.Medium)
@@ -34,6 +35,7 @@ export struct CourseCardView {
           .ellipsisMode(EllipsisMode.END)
         if (this.course.classroom.length > 0) {
           Text(this.course.classroom)
+            .fontFamily(FONT_REGULAR)
             .fontSize(9.5)
             .lineHeight(12)
             .fontColor(C_INK_SOFT)
@@ -42,6 +44,7 @@ export struct CourseCardView {
         }
         if (this.course.teacher.length > 0) {
           Text(this.course.teacher)
+            .fontFamily(FONT_REGULAR)
             .fontSize(9.5)
             .lineHeight(12)
             .fontColor(C_INK_SOFT)

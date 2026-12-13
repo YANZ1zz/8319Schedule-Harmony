@@ -3,6 +3,11 @@
  * 默认底色 WARM + 默认主题色 #E54728
  */
 
+// ---- 原版 APK 内置字体（MiSans，从 app-standard-release.apk 提取）----
+// 对应 Compose 端 typography：标题 Demibold，正文 Regular
+export const FONT_REGULAR: string = 'MiSans';
+export const FONT_MEDIUM: string = 'MiSansDemibold';
+
 // ---- StudioPalette.WARM 中性色（对应 StudioPalette.kt 38-51 行）----
 export const C_ACCENT: string = '#FFE54728';       // 主题色
 export const C_BLUE: string = '#FF286CAB';

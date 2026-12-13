@@ -6,7 +6,7 @@ import { dailyQuote } from '../model/DailyQuote';
 import { CourseCardView } from '../components/CourseCard';
 import {
   C_BG, C_CARD, C_INK, C_INK_SOFT, C_MUTED, C_LINE, C_LINE_STRONG,
-  C_ACCENT, C_ACCENT_SOFT
+  C_ACCENT, C_ACCENT_SOFT, FONT_REGULAR, FONT_MEDIUM
 } from '../ui/Theme';
 
 /**
@@ -129,15 +129,18 @@ struct Index {
     Row() {
       Column() {
         Text(this.todayText())
+          .fontFamily(FONT_MEDIUM)
           .fontSize(22)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK)
         Row() {
           Text(`第 ${this.week} 周`)
-            .fontSize(11)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(11)
             .fontColor(C_INK_SOFT)
           Text(' ▾')
-            .fontSize(12)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(12)
             .fontColor(C_MUTED)
         }
         .border({ width: 1, color: C_LINE_STRONG, radius: 100 })
@@ -150,10 +153,12 @@ struct Index {
 
       Row() {
         Text('+')
+          .fontFamily(FONT_REGULAR)
           .fontSize(16)
           .fontColor(C_INK_SOFT)
           .margin({ right: 4 })
         Text('添加')
+          .fontFamily(FONT_REGULAR)
           .fontSize(11)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK_SOFT)
@@ -177,6 +182,7 @@ struct Index {
           .backgroundColor(C_ACCENT)
           .borderRadius(2)
         Text(this.quote)
+          .fontFamily(FONT_REGULAR)
           .fontSize(12)
           .fontColor(C_INK_SOFT)
           .maxLines(2)
@@ -184,6 +190,7 @@ struct Index {
           .layoutWeight(1)
           .margin({ left: 10, right: 8 })
         Text('×')
+          .fontFamily(FONT_REGULAR)
           .fontSize(18)
           .fontColor(C_MUTED)
           .onClick(() => { this.showQuote = false; })
@@ -200,11 +207,13 @@ struct Index {
       Row() {
         Column() {
           Text('选择周次')
-            .fontSize(18)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(18)
             .fontWeight(FontWeight.Medium)
             .fontColor(C_INK)
           Text(`当前第 ${this.week} 周`)
-            .fontSize(11)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(11)
             .fontColor(C_MUTED)
             .margin({ top: 3 })
         }
@@ -212,7 +221,8 @@ struct Index {
         .layoutWeight(1)
         Row() {
           Text('本周')
-            .fontSize(11)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(11)
             .fontWeight(FontWeight.Medium)
             .fontColor(C_ACCENT)
         }
@@ -227,7 +237,8 @@ struct Index {
         ForEach(this.weekNumbers(), (w: number) => {
           GridItem() {
             Text(`${w}`)
-              .fontSize(14)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(14)
               .fontWeight(w === this.week ? FontWeight.Medium : FontWeight.Normal)
               .fontColor(w === this.week ? C_CARD : C_INK)
               .textAlign(TextAlign.Center)
@@ -246,6 +257,7 @@ struct Index {
       .padding({ left: 18, right: 18 })
 
       Text('点击周次直接切换，左右滑动课表也可以翻周')
+        .fontFamily(FONT_REGULAR)
         .fontSize(10)
         .fontColor(C_MUTED)
         .textAlign(TextAlign.Center)
@@ -269,22 +281,25 @@ struct Index {
         ForEach(WEEK_LABELS, (label: string, idx: number) => {
           Column() {
             Text(label)
-              .fontSize(10)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(10)
               .lineHeight(11)
-              .fontWeight(this.isToday(idx) ? FontWeight.Medium : FontWeight.Medium)
-              .fontColor(this.isToday(idx) ? '#FFFFFF' : C_MUTED)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.isToday(idx) ? C_ACCENT : C_MUTED)
             Text(this.dates.length > idx ? this.dates[idx] : '')
-              .fontSize(11)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(11)
               .lineHeight(12)
               .fontWeight(FontWeight.Medium)
-              .fontColor(this.isToday(idx) ? '#FFFFFF' : C_INK_SOFT)
+              .fontColor(this.isToday(idx) ? C_ACCENT : C_INK_SOFT)
               .margin({ top: 1 })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Center)
           .padding({ top: 4, bottom: 4 })
-          // 原版 v2.2.1：今日列为 accent 实底白字方块，非早期源码的 10% 透明
-          .backgroundColor(this.isToday(idx) ? C_ACCENT : '#00000000')
+          // 原版 v2.2.1 真机截图：今日列为浅红底 + 红字 + 细红框（非实底白字）
+          .backgroundColor(this.isToday(idx) ? C_ACCENT_SOFT : '#00000000')
+          .border({ width: this.isToday(idx) ? 1 : 0, color: C_ACCENT })
         }, (label: string) => label)
       }
       .width('100%')
@@ -296,14 +311,17 @@ struct Index {
         Row() {
           Column() {
             Text(`${row + 1}`)
-              .fontSize(13)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(13)
               .fontWeight(FontWeight.Medium)
               .fontColor(C_INK)
             Text(p.startTime)
-              .fontSize(8)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(8)
               .fontColor(C_MUTED)
             Text(p.endTime)
-              .fontSize(8)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(8)
               .fontColor(C_MUTED)
           }
           .width(36)
@@ -335,6 +353,7 @@ struct Index {
       }, (p: PeriodTime) => p.period.toString())
 
       Text('左右滑动切换周次')
+        .fontFamily(FONT_REGULAR)
         .fontSize(10)
         .fontColor(C_MUTED)
         .textAlign(TextAlign.Center)
@@ -353,6 +372,7 @@ struct Index {
   studyView() {
     Column() {
       Text('学习通')
+        .fontFamily(FONT_MEDIUM)
         .fontSize(22)
         .fontWeight(FontWeight.Medium)
         .fontColor(C_INK)
@@ -361,15 +381,18 @@ struct Index {
 
       Column() {
         Text('鸿蒙版暂不提供学习通登录与数据抓取')
+          .fontFamily(FONT_REGULAR)
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK)
         Text('该功能涉及第三方账号 Cookie 与授权，出于隐私与应用上架合规考虑未包含在本版本中。')
+          .fontFamily(FONT_REGULAR)
           .fontSize(12)
           .fontColor(C_INK_SOFT)
           .margin({ top: 10 })
           .lineHeight(18)
         Text('考试、成绩、培养方案等数据，可在「我的 → 学习信息」中从教务页面 HTML 导入。')
+          .fontFamily(FONT_REGULAR)
           .fontSize(12)
           .fontColor(C_INK_SOFT)
           .margin({ top: 10 })
@@ -392,6 +415,7 @@ struct Index {
       Scroll() {
         Column() {
           Text('我的')
+            .fontFamily(FONT_MEDIUM)
             .fontSize(22)
             .fontWeight(FontWeight.Medium)
             .fontColor(C_INK)
@@ -402,12 +426,14 @@ struct Index {
           Column() {
             Row() {
               Text('课程')
-                .fontSize(15)
+                .fontFamily(FONT_REGULAR)
+          .fontSize(15)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(C_INK)
               Blank()
               Text(`${this.courses.length} 条`)
-                .fontSize(12)
+                .fontFamily(FONT_REGULAR)
+          .fontSize(12)
                 .fontColor(C_MUTED)
             }
             .width('100%')
@@ -415,7 +441,8 @@ struct Index {
 
             if (this.courses.length === 0) {
               Text('还没有课程，去课表页点右上角「添加」')
-                .fontSize(12)
+                .fontFamily(FONT_REGULAR)
+          .fontSize(12)
                 .fontColor(C_MUTED)
                 .padding({ left: 14, bottom: 14 })
             } else {
@@ -423,17 +450,20 @@ struct Index {
                 Row() {
                   Column() {
                     Text(c.name)
-                      .fontSize(14)
+                      .fontFamily(FONT_REGULAR)
+          .fontSize(14)
                       .fontColor(C_INK)
                     Text(`第${c.weekNumber}周 · 周${WEEK_LABELS[c.dayOfWeek - 1].replace('周', '')}`)
-                      .fontSize(11)
+                      .fontFamily(FONT_REGULAR)
+          .fontSize(11)
                       .fontColor(C_MUTED)
                       .margin({ top: 3 })
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
                   Text('›')
-                    .fontSize(18)
+                    .fontFamily(FONT_REGULAR)
+          .fontSize(18)
                     .fontColor(C_MUTED)
                 }
                 .width('100%')
@@ -453,16 +483,18 @@ struct Index {
             Row() {
               Column() {
                 Text('导入课表')
-                  .fontSize(14)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(14)
                   .fontColor(C_INK)
                 Text('教务 HTML / 纯文本')
-                  .fontSize(11)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(11)
                   .fontColor(C_MUTED)
                   .margin({ top: 2 })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
-              Text('›').fontSize(18).fontColor(C_MUTED)
+              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
             }
             .width('100%')
             .padding(14)
@@ -472,16 +504,18 @@ struct Index {
             Row() {
               Column() {
                 Text('课表分享码')
-                  .fontSize(14)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(14)
                   .fontColor(C_INK)
                 Text('SCD v3 · 与安卓端互通')
-                  .fontSize(11)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(11)
                   .fontColor(C_MUTED)
                   .margin({ top: 2 })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
-              Text('›').fontSize(18).fontColor(C_MUTED)
+              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
             }
             .width('100%')
             .padding(14)
@@ -491,16 +525,18 @@ struct Index {
             Row() {
               Column() {
                 Text('学习信息')
-                  .fontSize(14)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(14)
                   .fontColor(C_INK)
                 Text('考试安排 · 成绩 · 培养方案')
-                  .fontSize(11)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(11)
                   .fontColor(C_MUTED)
                   .margin({ top: 2 })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
-              Text('›').fontSize(18).fontColor(C_MUTED)
+              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
             }
             .width('100%')
             .padding(14)
@@ -510,16 +546,18 @@ struct Index {
             Row() {
               Column() {
                 Text('开学日期与节次时间')
-                  .fontSize(14)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(14)
                   .fontColor(C_INK)
                 Text('用于计算当前周次')
-                  .fontSize(11)
+                  .fontFamily(FONT_REGULAR)
+          .fontSize(11)
                   .fontColor(C_MUTED)
                   .margin({ top: 2 })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
-              Text('›').fontSize(18).fontColor(C_MUTED)
+              Text('›').fontFamily(FONT_REGULAR).fontSize(18).fontColor(C_MUTED)
             }
             .width('100%')
             .padding(14)
@@ -531,13 +569,15 @@ struct Index {
           .margin({ left: 12, right: 12, bottom: 12 })
 
           Text('江理课程表 · 鸿蒙版 1.0.0')
-            .fontSize(11)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(11)
             .fontColor(C_MUTED)
             .width('100%')
             .textAlign(TextAlign.Center)
             .margin({ top: 16 })
           Text('基于 8319Schedule 复刻 · GPL-3.0')
-            .fontSize(11)
+            .fontFamily(FONT_REGULAR)
+          .fontSize(11)
             .fontColor(C_MUTED)
             .width('100%')
             .textAlign(TextAlign.Center)
@@ -583,7 +623,8 @@ struct Index {
               .height(22)
               .fillColor(this.activeTab === idx ? C_ACCENT : '#5F574F')
             Text(label)
-              .fontSize(11)
+              .fontFamily(FONT_REGULAR)
+          .fontSize(11)
               .fontWeight(this.activeTab === idx ? FontWeight.Medium : FontWeight.Normal)
               .fontColor(this.activeTab === idx ? C_ACCENT : C_INK_SOFT)
               .margin({ top: 3 })
