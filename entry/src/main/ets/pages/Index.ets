@@ -33,14 +33,14 @@ struct Index {
   private tabLabels: string[] = ['课表', '学习通', '我的'];
   private quote: string = dailyQuote();
 
-  /** 底部导航系统符号：CalendarMonth / MenuBook / Person（对齐原版 Material 图标） */
-  private tabSymbol(idx: number): Resource {
+  /** 原版 Icons.Filled.* 的 Google Material Baseline SVG 资源（rawfile，fillColor 动态染色） */
+  private tabIcon(idx: number): Resource {
     if (idx === 0) {
-      return $r('sys.symbol.calendar_fill');      // 实心日历（原版 CalendarMonth）
+      return $rawfile('ic_calendar.svg');   // CalendarMonth
     } else if (idx === 1) {
-      return $r('sys.symbol.book_open_fill');     // 实心打开书本（原版 MenuBook）
+      return $rawfile('ic_book.svg');       // MenuBook
     }
-    return $r('sys.symbol.person_fill');          // 实心头像（原版 Person）
+    return $rawfile('ic_person.svg');       // Person
   }
 
   aboutToAppear(): void {
@@ -576,10 +576,12 @@ struct Index {
       Row() {
         ForEach(this.tabLabels, (label: string, idx: number) => {
           Column() {
-            // 原版：图标 + 文字，选中态 accent。CalendarMonth / MenuBook / Person
-            SymbolGlyph(this.tabSymbol(idx))
-              .fontSize(22)
-              .fontColor([this.activeTab === idx ? C_ACCENT : '#6B635C'])
+            // 原版：Material Baseline 矢量图标 + 文字，选中态 accent
+            // 用 SVG 资源 + fillColor 染色，矢量缩放正确且与原版图标完全一致
+            Image(this.tabIcon(idx))
+              .width(22)
+              .height(22)
+              .fillColor(this.activeTab === idx ? C_ACCENT : '#5F574F')
             Text(label)
               .fontSize(11)
               .fontWeight(this.activeTab === idx ? FontWeight.Medium : FontWeight.Normal)
