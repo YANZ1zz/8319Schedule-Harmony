@@ -1,253 +1,174 @@
 import router from '@ohos.router';
 import promptAction from '@ohos.promptAction';
-import { courseStore } from '../model/Store';
-import { SemesterSettings, PeriodTime, defaultSettings } from '../model/Course';
-import { C_BG, C_SURFACE, C_INK, C_INK_SOFT, C_LINE, C_ACCENT } from '../ui/Theme';
+import { C_INK, C_MUTED, C_ACCENT, C_BLUE, C_PAPER, C_LINE_STRONG, FONT_REGULAR } from '../ui/Theme';
+
+/**
+ * 设置中心 —— 逐像素对齐原版 SettingsHubScreen.kt（900×1600 @394dpi 实机截图）
+ *
+ * 结构（dp 均取自原版实机测量）：
+ *  · 无标题栏、无返回钮（原版靠系统返回），首个分组标签紧贴安全区顶部
+ *  · 滚动列 spacedBy 12，水平内边距 16，底部 spacer 24
+ *  · 分组标签：12sp / 行高 24 / letterSpacing 0.3 / #7E766F
+ *  · 卡片：圆角 20，底色 #F9F5F0，1dp 描边 #FCFAF8，内边距 16（+1 描边 = 17）
+ *  · 行：上下内边距 14，图标 24、间隔 16、标题 15sp/23.3、副标题 11sp/23.3（上间距 2.9）、右箭头 18dp
+ *  · 行高 77.5，单行卡 109.5，双行卡（含 1dp 分隔线）188
+ */
+const C_CARD_BG: string = '#FFF9F5F0';
+const C_CARD_EDGE: string = '#FFFCFAF8';
+const C_DIVIDER: string = '#FFE1DCD7';
 
 @Entry
 @Component
 struct SettingsPage {
-  @State draft: SemesterSettings = defaultSettings();
-  @State showTimes: boolean = false;
-
-  private copyPeriod(p: PeriodTime): PeriodTime {
-    return { period: p.period, startTime: p.startTime, endTime: p.endTime } as PeriodTime;
+  @Builder
+  sectionLabel(title: string) {
+    Text(title)
+      .fontFamily(FONT_REGULAR)
+      .fontSize(12)
+      .lineHeight(24.3)
+      .letterSpacing(0.3)
+      .fontColor(C_MUTED)
+      .width('100%')
+      .textAlign(TextAlign.Start)
+      .offset({ y: -2.3 })
   }
 
-  aboutToAppear(): void {
-    const s: SemesterSettings = courseStore.settings;
-    const times: PeriodTime[] = [];
-    for (const p of s.periodTimes) {
-      times.push(this.copyPeriod(p));
-    }
-    this.draft = {
-      startDate: s.startDate,
-      endDate: s.endDate,
-      maxWeeks: s.maxWeeks,
-      periodTimes: times,
-      showWeekend: s.showWeekend
-    } as SemesterSettings;
-  }
+  @Builder
+  settingRow(icon: Resource, title: string, desc: string, tint: string, action: () => void) {
+    Row() {
+      Image(icon)
+        .width(24)
+        .height(24)
+        .fillColor(tint)
 
-  private dateLabel(ts: number): string {
-    if (ts <= 0) {
-      return '未设置（按默认规则）';
-    }
-    const d: Date = new Date(ts);
-    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-  }
+      Row().width(16)
 
-  private async save(): Promise<void> {
-    await courseStore.saveSettings(this.draft);
-    promptAction.showToast({ message: '设置已保存' });
-    router.back();
-  }
-
-  private pickStartDate(): void {
-    const current: Date = this.draft.startDate > 0 ? new Date(this.draft.startDate) : new Date();
-    DatePickerDialog.show({
-      start: new Date(2020, 0, 1),
-      end: new Date(2035, 11, 31),
-      selected: current,
-      onAccept: (value: DatePickerResult) => {
-        const d: Date = new Date(value.year, value.month, value.day, 0, 0, 0, 0);
-        this.draft.startDate = d.getTime();
+      Column() {
+        Text(title)
+          .fontFamily(FONT_REGULAR)
+          .fontSize(15)
+          .lineHeight(23.4)
+          .fontColor(C_INK)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+          .offset({ y: -1.0 })
+        Text(desc)
+          .fontFamily(FONT_REGULAR)
+          .fontSize(11)
+          .lineHeight(23.4)
+          .fontColor(C_MUTED)
+          .width('100%')
+          .textAlign(TextAlign.Start)
+          .margin({ top: 2.9 })
+          .offset({ y: -2.1 })
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
-    });
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Image($rawfile('ic_chevron_right.svg'))
+        .width(18)
+        .height(18)
+        .fillColor(C_LINE_STRONG)
+    }
+    .width('100%')
+    .height(77.7)
+    .padding({ top: 14, bottom: 14 })
+    .alignItems(VerticalAlign.Center)
+    .onClick(action)
   }
 
-  private confirmClear(): void {
-    AlertDialog.show({
-      title: '清空所有课程',
-      message: '此操作不可恢复，确定继续吗？',
-      primaryButton: {
-        value: '取消',
-        action: () => {}
-      },
-      secondaryButton: {
-        value: '清空',
-        action: () => {
-          courseStore.clearAll().then(() => {
-            promptAction.showToast({ message: '已清空' });
-          });
-        }
-      }
-    });
+  @Builder
+  divider() {
+    Row()
+      .width('100%')
+      .height(1)
+      .backgroundColor(C_DIVIDER)
   }
 
   build() {
     Column() {
-      Row() {
-        Text('‹')
-          .fontSize(28)
-          .fontColor(C_INK)
-          .width(44)
-          .onClick(() => router.back())
-        Text('设置')
-          .fontSize(17)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(C_INK)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Text('')
-          .width(44)
-      }
-      .width('100%')
-      .height(52)
-      .backgroundColor(C_SURFACE)
-      .alignItems(VerticalAlign.Center)
-
       Scroll() {
-        Column() {
-          Text('学期设置')
-            .fontSize(13)
-            .fontColor(C_INK_SOFT)
-            .width('100%')
-            .padding({ left: 16, top: 18, bottom: 8 })
-
+        Column({ space: 12.5 }) {
+          this.sectionLabel('外观')
           Column() {
-            Row() {
-              Column() {
-                Text('开学日期')
-                  .fontSize(14)
-                  .fontColor(C_INK)
-                Text('用于计算当前周次')
-                  .fontSize(11)
-                  .fontColor(C_INK_SOFT)
-                  .margin({ top: 2 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              Blank()
-              Text(this.dateLabel(this.draft.startDate))
-                .fontSize(12)
-                .fontColor(C_INK_SOFT)
-            }
-            .width('100%')
-            .padding(14)
-            .onClick(() => this.pickStartDate())
-
-            Row() {
-              Text('最大周数')
-                .fontSize(14)
-                .fontColor(C_INK)
-                .width(90)
-              Slider({
-                value: this.draft.maxWeeks,
-                min: 5,
-                max: 30,
-                step: 1,
-                style: SliderStyle.OutSet
-              })
-                .layoutWeight(1)
-                .onChange((v: number, mode: SliderChangeMode) => {
-                  this.draft.maxWeeks = Math.round(v);
-                })
-              Text(`${this.draft.maxWeeks}周`)
-                .fontSize(13)
-                .fontColor(C_INK_SOFT)
-                .width(42)
-            }
-            .width('100%')
-            .padding({ left: 14, right: 14, top: 10, bottom: 14 })
+            this.settingRow($rawfile('ic_palette.svg'), '界面设置', '主题色、底色与自定义调色', C_ACCENT, () => {
+              promptAction.showToast({ message: '界面设置页复刻中' });
+            })
           }
           .width('100%')
-          .backgroundColor(C_SURFACE)
-          .borderRadius(12)
-          .margin({ left: 12, right: 12 })
+          .padding(15)
+          .borderRadius(20)
+          .backgroundColor(C_CARD_BG)
+          .border({ width: 1, color: C_CARD_EDGE })
 
-          Text('节次时间')
-            .fontSize(13)
-            .fontColor(C_INK_SOFT)
-            .width('100%')
-            .padding({ left: 16, top: 18, bottom: 8 })
-
+          this.sectionLabel('课表')
           Column() {
-            ForEach(this.draft.periodTimes, (p: PeriodTime, idx: number) => {
-              Row() {
-                Text(`第${idx + 1}节`)
-                  .fontSize(13)
-                  .fontColor(C_INK)
-                  .width(60)
-                TextInput({ text: p.startTime })
-                  .fontSize(13)
-                  .width(80)
-                  .backgroundColor(C_BG)
-                  .onChange((v: string) => { this.draft.periodTimes[idx].startTime = v; })
-                Text('–')
-                  .fontSize(13)
-                  .fontColor(C_INK_SOFT)
-                  .margin({ left: 8, right: 8 })
-                TextInput({ text: p.endTime })
-                  .fontSize(13)
-                  .width(80)
-                  .backgroundColor(C_BG)
-                  .onChange((v: string) => { this.draft.periodTimes[idx].endTime = v; })
-              }
-              .width('100%')
-              .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-            }, (p: PeriodTime) => p.period.toString())
+            this.settingRow($rawfile('ic_calendar_view_week.svg'), '课表设置', '开学日期、上课时间与节次', C_ACCENT, () => {
+              router.pushUrl({ url: 'pages/ScheduleSettingsPage' });
+            })
+            this.divider()
+            this.settingRow($rawfile('ic_widgets.svg'), '桌面小部件', '课程表、今日课程小部件', C_ACCENT, () => {
+              promptAction.showToast({ message: '小部件设置页复刻中' });
+            })
           }
           .width('100%')
-          .backgroundColor(C_SURFACE)
-          .borderRadius(12)
-          .margin({ left: 12, right: 12 })
+          .padding(15)
+          .borderRadius(20)
+          .backgroundColor(C_CARD_BG)
+          .border({ width: 1, color: C_CARD_EDGE })
 
-          Text('数据')
-            .fontSize(13)
-            .fontColor(C_INK_SOFT)
-            .width('100%')
-            .padding({ left: 16, top: 18, bottom: 8 })
-          Row() {
-            Text('清空所有课程')
-              .fontSize(14)
-              .fontColor('#FFC0392B')
-            Blank()
-            Text('›')
-              .fontSize(18)
-              .fontColor(C_INK_SOFT)
-          }
-          .width('100%')
-          .padding(14)
-          .backgroundColor(C_SURFACE)
-          .borderRadius(12)
-          .margin({ left: 12, right: 12 })
-          .onClick(() => this.confirmClear())
-
+          this.sectionLabel('提醒')
           Column() {
-            Text('江理课程表 · 鸿蒙版')
-              .fontSize(13)
-              .fontColor(C_INK)
-            Text('基于 8319Schedule 复刻 · GPL-3.0 许可')
-              .fontSize(11)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 4 })
-            Text('原始数据仓库：github.com/feng114514-int/8319Schedule')
-              .fontSize(10)
-              .fontColor(C_INK_SOFT)
-              .margin({ top: 4 })
+            this.settingRow($rawfile('ic_notifications.svg'), '通知设置', '上课提醒、实时通知与每日摘要', C_ACCENT, () => {
+              promptAction.showToast({ message: '通知设置页复刻中' });
+            })
           }
           .width('100%')
-          .alignItems(HorizontalAlign.Center)
-          .padding({ top: 24, bottom: 20 })
+          .padding(15)
+          .borderRadius(20)
+          .backgroundColor(C_CARD_BG)
+          .border({ width: 1, color: C_CARD_EDGE })
+
+          this.sectionLabel('AI')
+          Column() {
+            this.settingRow($rawfile('ic_auto_awesome.svg'), 'AI 助手设置', '配置大模型 API 与助手行为', C_BLUE, () => {
+              promptAction.showToast({ message: 'AI 助手设置页复刻中' });
+            })
+          }
+          .width('100%')
+          .padding(15)
+          .borderRadius(20)
+          .backgroundColor(C_CARD_BG)
+          .border({ width: 1, color: C_CARD_EDGE })
+
+          this.sectionLabel('关于')
+          Column() {
+            this.settingRow($rawfile('ic_info.svg'), '更新公告', '查看历史版本更新内容', C_ACCENT, () => {
+              promptAction.showToast({ message: '更新公告页复刻中' });
+            })
+          }
+          .width('100%')
+          .padding(15)
+          .borderRadius(20)
+          .backgroundColor(C_CARD_BG)
+          .border({ width: 1, color: C_CARD_EDGE })
+
+          Row().height(24)
         }
         .width('100%')
+        .padding({ left: 16, right: 16 })
+        .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .layoutWeight(1)
       .scrollable(ScrollDirection.Vertical)
-
-      Button('保存设置')
-        .width('calc(100% - 32px)')
-        .height(46)
-        .backgroundColor(C_ACCENT)
-        .fontColor(C_SURFACE)
-        .fontSize(16)
-        .borderRadius(10)
-        .margin({ bottom: 20 })
-        .onClick(() => this.save())
+      .scrollBar(BarState.Off)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C_BG)
+    .backgroundColor(C_PAPER)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }

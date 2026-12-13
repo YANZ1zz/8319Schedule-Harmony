@@ -4,6 +4,7 @@
     "pages/CourseEditor",
     "pages/ImportPage",
     "pages/SettingsPage",
+    "pages/ScheduleSettingsPage",
     "pages/SharePage",
     "pages/OtherInfoPage",
     "pages/ChaoxingHome",
