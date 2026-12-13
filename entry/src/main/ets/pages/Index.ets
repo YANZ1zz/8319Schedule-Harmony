@@ -1,4 +1,5 @@
 import router from '@ohos.router';
+import promptAction from '@ohos.promptAction';
 import { courseStore } from '../model/Store';
 import { CourseItem, SemesterSettings, defaultSettings, DEFAULT_PERIOD_TIMES, PeriodTime } from '../model/Course';
 import { calculateCurrentWeek, weekDates, WEEK_LABELS, chineseNumber } from '../model/WeekCalculator';
@@ -31,8 +32,12 @@ struct Index {
   @State showQuote: boolean = true;
   @State navWidth: number = 0;
   @State cxLoggedIn: boolean = false;
+  @State cxName: string = '';
+  @State cxUid: string = '';
+  @State cxCourseCount: number = -1;
 
   private tabLabels: string[] = ['课表', '学习通', '我的'];
+  private cxQuickLabels: string[] = ['签到', '作业', '考试', '资料'];
   private quote: string = dailyQuote();
 
   /** 原版 Icons.Filled.* 的 Google Material Baseline SVG 资源（rawfile，fillColor 动态染色） */
@@ -59,6 +64,9 @@ struct Index {
     try {
       await CxAuth.init(getContext(this));
       this.cxLoggedIn = CxAuth.isLoggedIn();
+      this.cxName = CxAuth.realName();
+      this.cxUid = CxAuth.uid();
+      this.cxCourseCount = CxAuth.courseCount();
     } catch (e) {
       this.cxLoggedIn = false;
     }
@@ -377,69 +385,284 @@ struct Index {
     .backgroundColor(C_BG)
   }
 
-  // ---------------- 学习通 tab（合规占位） ----------------
+  // ---------------- 学习通 tab（对齐原版 ui/screens/ChaoxingScreen.kt） ----------------
+  private cxSubText(): string {
+    if (!this.cxLoggedIn) {
+      return '同步课程、作业与任务点进度';
+    }
+    const uidPart: string = this.cxUid.length > 0 ? `UID ${this.cxUid}` : '账号已连接';
+    const at: number = CxAuth.loginAt();
+    if (at <= 0) {
+      return uidPart;
+    }
+    const days: number = Math.floor((Date.now() - at) / 86400000);
+    return uidPart + ' · ' + (days <= 0 ? '今天登录' : `登录 ${days} 天`);
+  }
+
+  private cxCourseText(): string {
+    if (!this.cxLoggedIn) {
+      return '暂无课程';
+    }
+    if (this.cxCourseCount > 0) {
+      return `${this.cxCourseCount} 门课程`;
+    }
+    return '点击查看课程';
+  }
+
+  private cxQuickIcon(idx: number): Resource {
+    if (idx === 0) {
+      return $rawfile('ic_qr_code.svg');      // QrCodeScanner
+    } else if (idx === 1) {
+      return $rawfile('ic_assignment.svg');   // Assignment
+    } else if (idx === 2) {
+      return $rawfile('ic_event.svg');        // Event
+    }
+    return $rawfile('ic_description.svg');    // Description
+  }
+
+  // 原版顶部：titleLarge「学习通」+ 右侧 Notifications（未登录时 0.35 透明度）
+  @Builder
+  cxHeader() {
+    Row() {
+      Text('学习通')
+        .fontFamily(FONT_MEDIUM)
+        .fontSize(25)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(C_INK)
+        .layoutWeight(1)
+
+      Stack() {
+        Image($rawfile('ic_notifications.svg'))
+          .width(24)
+          .height(24)
+          .fillColor(C_INK_SOFT)
+          .opacity(this.cxLoggedIn ? 1 : 0.35)
+      }
+      .width(40)
+      .height(40)
+      .alignContent(Alignment.Center)
+      .onClick(() => {
+        promptAction.showToast({ message: this.cxLoggedIn ? '暂无新消息' : '登录后可查看消息' });
+      })
+    }
+    .width('100%')
+    .padding({ left: 8, right: 8, top: 12, bottom: 12 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  // 账号卡：未登录 = 方形图标盒 + 标题/副标题 + 实心「登录」按钮
+  @Builder
+  cxAccountCard() {
+    Row() {
+      Stack() {
+        Image($rawfile('ic_book.svg'))
+          .width(28)
+          .height(28)
+          .fillColor(C_ACCENT)
+      }
+      .width(50)
+      .height(50)
+      .alignContent(Alignment.Center)
+      .backgroundColor('#1FE54728')   // accent 12% 叠在纸色上
+
+      Column() {
+        Text(this.cxLoggedIn ? (this.cxName.length > 0 ? this.cxName : '已登录学习通') : '登录学习通')
+          .fontFamily(FONT_MEDIUM)
+          .fontSize(21.5)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_INK)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(this.cxSubText())
+          .fontFamily(FONT_REGULAR)
+          .fontSize(17)
+          .lineHeight(22)
+          .fontColor(C_INK_SOFT)
+          .margin({ top: 6 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .margin({ left: 14, right: 10 })
+
+      if (this.cxLoggedIn) {
+        Text('退出')
+          .fontFamily(FONT_REGULAR)
+          .fontSize(15)
+          .fontColor(C_INK_SOFT)
+          .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+          .onClick(() => {
+            CxAuth.logout().then(() => {
+              this.cxLoggedIn = false;
+              this.cxName = '';
+              this.cxUid = '';
+              this.cxCourseCount = -1;
+            });
+          })
+      } else {
+        // 原版是方角实心按钮（primaryColor 底 + onPrimary 白字）
+        Text('登录')
+          .fontFamily(FONT_MEDIUM)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(Color.White)
+          .backgroundColor(C_ACCENT)
+          .padding({ left: 17, right: 17, top: 10, bottom: 10 })
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/ChaoxingLogin' });
+          })
+      }
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 23, bottom: 21 })
+    .alignItems(VerticalAlign.Center)
+    .borderRadius(20)
+    .clip(true)
+    .linearGradient({ angle: 180, colors: [['#2EFFFFFF', 0.0], ['#0FFFFFFF', 1.0]] })
+    .border({ width: 1, color: '#7AFFFFFF', radius: 20 })
+    .onClick(() => {
+      if (!this.cxLoggedIn) {
+        router.pushUrl({ url: 'pages/ChaoxingLogin' });
+      }
+    })
+  }
+
+  @Builder
+  cxSection(title: string, mTop: number, mBot: number) {
+    Row() {
+      Text(title)
+        .fontFamily(FONT_MEDIUM)
+        .fontSize(20)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(C_INK_SOFT)
+    }
+    .width('100%')
+    .padding({ left: 4, right: 4 })
+    .margin({ top: mTop, bottom: mBot })
+  }
+
+  // 「我的课程」入口卡：School 图标 + 标题 + 课程数 + chevron
+  @Builder
+  cxCourseEntry() {
+    Row() {
+      Stack() {
+        Image($rawfile('ic_school.svg'))
+          .width(24)
+          .height(24)
+          .fillColor(C_ACCENT)
+      }
+      .width(42)
+      .height(42)
+      .alignContent(Alignment.Center)
+
+      Column() {
+        Text('我的课程')
+          .fontFamily(FONT_MEDIUM)
+          .fontSize(20)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_INK)
+        Text(this.cxCourseText())
+          .fontFamily(FONT_REGULAR)
+          .fontSize(17)
+          .lineHeight(21)
+          .fontColor(C_INK_SOFT)
+          .margin({ top: 6 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .margin({ left: 10 })
+
+      Image($rawfile('ic_chevron_right.svg'))
+        .width(22)
+        .height(22)
+        .fillColor(C_INK_SOFT)
+        .opacity(0.4)
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 19, bottom: 21 })
+    .alignItems(VerticalAlign.Center)
+    .borderRadius(20)
+    .clip(true)
+    .linearGradient({ angle: 180, colors: [['#2EFFFFFF', 0.0], ['#0FFFFFFF', 1.0]] })
+    .border({ width: 1, color: '#7AFFFFFF', radius: 20 })
+    .onClick(() => {
+      if (this.cxLoggedIn) {
+        router.pushUrl({ url: 'pages/ChaoxingHome' });
+      } else {
+        promptAction.showToast({ message: '登录后可查看课程' });
+      }
+    })
+  }
+
+  // 快捷入口：4 张等宽卡，未登录时图标 accent 0.35 / 文字 0.45
+  @Builder
+  cxQuickEntries() {
+    Row({ space: 16 }) {
+      ForEach(this.cxQuickLabels, (label: string, idx: number) => {
+        Column() {
+          Stack() {
+            Image(this.cxQuickIcon(idx))
+              .width(21)
+              .height(21)
+              .fillColor(C_ACCENT)
+              .opacity(this.cxLoggedIn ? 1 : 0.35)
+          }
+          .width(36)
+          .height(36)
+          .alignContent(Alignment.Center)
+
+          Text(label)
+            .fontFamily(FONT_REGULAR)
+            .fontSize(15)
+            .fontColor(C_INK_SOFT)
+            .opacity(this.cxLoggedIn ? 1 : 0.45)
+            .margin({ top: 6 })
+        }
+        .layoutWeight(1)
+        .padding({ top: 20, bottom: 20 })
+        .alignItems(HorizontalAlign.Center)
+        .borderRadius(20)
+        .clip(true)
+        .linearGradient({ angle: 180, colors: [['#2EFFFFFF', 0.0], ['#0FFFFFFF', 1.0]] })
+        .border({ width: 1, color: '#7AFFFFFF', radius: 20 })
+        .onClick(() => {
+          this.cxOpenQuick(label);
+        })
+      }, (label: string) => label)
+    }
+    .width('100%')
+  }
+
+  private cxOpenQuick(label: string): void {
+    if (!this.cxLoggedIn) {
+      promptAction.showToast({ message: '登录后可查看' + label });
+      return;
+    }
+    if (label === '签到') {
+      promptAction.showToast({ message: '扫码签到暂未开放' });
+      return;
+    }
+    router.pushUrl({ url: 'pages/ChaoxingHome' });
+  }
+
   @Builder
   studyView() {
     Column() {
-      Text('学习通')
-        .fontFamily(FONT_MEDIUM)
-        .fontSize(22)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(C_INK)
-        .width('100%')
-        .padding({ left: 20, right: 20, top: 16, bottom: 14 })
-
-      Column() {
-        Row() {
-          Stack() {
-            Circle()
-              .width(44)
-              .height(44)
-              .fill(C_ACCENT_SOFT)
-            Text(this.cxLoggedIn ? '学' : '通')
-              .fontFamily(FONT_MEDIUM)
-              .fontSize(18)
-              .fontColor(C_ACCENT)
-          }
-          .width(44)
-          .height(44)
-
-          Column() {
-            Text(this.cxLoggedIn ? '已连接学习通' : '登录学习通')
-              .fontFamily(FONT_MEDIUM)
-              .fontSize(15)
-              .fontColor(C_INK)
-            Text(this.cxLoggedIn ? '课程 · 作业 · 考试 可同步' : '同步课程、待办作业与考试')
-              .fontFamily(FONT_REGULAR)
-              .fontSize(11)
-              .fontColor(C_MUTED)
-              .margin({ top: 4 })
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-          .margin({ left: 12 })
-
-          Text('›')
-            .fontFamily(FONT_REGULAR)
-            .fontSize(18)
-            .fontColor(C_MUTED)
+      this.cxHeader()
+      Scroll() {
+        Column() {
+          this.cxAccountCard()
+          this.cxSection('我的课程', 22, 18)
+          this.cxCourseEntry()
+          this.cxSection('快捷入口', 25, 20)
+          this.cxQuickEntries()
         }
         .width('100%')
-        .backgroundColor(C_CARD)
-        .borderRadius(12)
-        .padding(16)
-        .onClick(() => {
-          router.pushUrl({ url: 'pages/ChaoxingHome' });
-        })
+        .padding({ left: 16, right: 16, top: 8, bottom: 32 })
       }
       .width('100%')
-      .padding({ left: 12, right: 12 })
-
-      Text('登录在官方页面完成，本应用只保存 cookie，不接触账号密码。')
-        .fontFamily(FONT_REGULAR)
-        .fontSize(11)
-        .fontColor(C_MUTED)
-        .padding({ left: 18, right: 18, top: 10 })
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')

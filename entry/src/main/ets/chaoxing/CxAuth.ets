@@ -34,12 +34,15 @@ const KEY_COOKIE: string = 'cookie';
 const KEY_UID: string = 'uid';
 const KEY_LOGIN_AT: string = 'login_at';
 const KEY_REAL_NAME: string = 'real_name';
+const KEY_COURSE_COUNT: string = 'course_count';
 
 export class CxAuth {
   private static prefs: dataPreferences.Preferences | null = null;
   private static uidCache: string = '';
   private static cookieCache: string = '';
   private static nameCache: string = '';
+  private static loginAtCache: number = 0;
+  private static courseCountCache: number = -1;
 
   static async init(context: Context): Promise<void> {
     if (CxAuth.prefs) {
@@ -49,6 +52,8 @@ export class CxAuth {
     CxAuth.cookieCache = await CxAuth.prefs.get(KEY_COOKIE, '') as string;
     CxAuth.uidCache = await CxAuth.prefs.get(KEY_UID, '') as string;
     CxAuth.nameCache = await CxAuth.prefs.get(KEY_REAL_NAME, '') as string;
+    CxAuth.loginAtCache = await CxAuth.prefs.get(KEY_LOGIN_AT, 0) as number;
+    CxAuth.courseCountCache = await CxAuth.prefs.get(KEY_COURSE_COUNT, -1) as number;
   }
 
   /** 汇总所有 chaoxing 域下的 cookie，按名字去重后拼成 "k=v; k2=v2" */
@@ -158,7 +163,21 @@ export class CxAuth {
   }
 
   static loginAt(): number {
-    return 0;
+    return CxAuth.loginAtCache;
+  }
+
+  /** 上次同步到的课程数（-1 表示还没同步过） */
+  static courseCount(): number {
+    return CxAuth.courseCountCache;
+  }
+
+  static async setCourseCount(n: number): Promise<void> {
+    CxAuth.courseCountCache = n;
+    if (!CxAuth.prefs) {
+      return;
+    }
+    await CxAuth.prefs.put(KEY_COURSE_COUNT, n);
+    await CxAuth.prefs.flush();
   }
 
   /**

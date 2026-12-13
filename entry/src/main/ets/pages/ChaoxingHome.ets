@@ -70,6 +70,8 @@ struct ChaoxingHome {
         return;
       }
       this.courses = cr.items;
+      // 首页「我的课程」卡片要显示课程数，落盘一份
+      await CxAuth.setCourseCount(cr.items.length);
 
       if (this.realName.length === 0) {
         this.loadingText = '正在取账号信息…';
