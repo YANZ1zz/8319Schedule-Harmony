@@ -39,6 +39,20 @@ export default class EntryAbility extends UIAbility {
       }
       hilog.info(DOMAIN, TAG, 'loadContent ok');
     });
+    // 系统栏底色刷成纸色，与页面背景连成一片（原版 enableEdgeToEdge，系统栏区域也为纸色）
+    try {
+      const win: window.Window = windowStage.getMainWindowSync();
+      win.setWindowSystemBarProperties({
+        statusBarColor: '#FFF8F4EF',
+        navigationBarColor: '#FFF8F4EF',
+        statusBarContentColor: '#FF281E17',
+        navigationBarContentColor: '#FF281E17'
+      }).catch((e: BusinessError) => {
+        hilog.warn(DOMAIN, TAG, 'setWindowSystemBarProperties failed: %{public}s', JSON.stringify(e));
+      });
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'system bar setup failed');
+    }
   }
 
   onForeground(): void { hilog.info(DOMAIN, TAG, 'onForeground'); }

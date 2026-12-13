@@ -138,14 +138,16 @@ struct Index {
             .fontFamily(FONT_REGULAR)
           .fontSize(11)
             .fontColor(C_INK_SOFT)
-          Text(' ▾')
-            .fontFamily(FONT_REGULAR)
-          .fontSize(12)
-            .fontColor(C_MUTED)
+          // 原版用 Icons.Filled.ExpandMore，矢量 chevron 比字符 「▾」 更接近
+          Image($rawfile('ic_expand_more.svg'))
+            .width(13)
+            .height(13)
+            .fillColor(C_MUTED)
+            .margin({ left: 3 })
         }
         .border({ width: 1, color: C_LINE_STRONG, radius: 100 })
-        .padding({ left: 11, right: 11, top: 4, bottom: 4 })
-        .margin({ top: 7 })
+        .padding({ left: 13, right: 9, top: 4, bottom: 4 })
+        .margin({ top: 10 })
         .onClick(() => { this.showAllWeeks = true; })
       }
       .alignItems(HorizontalAlign.Start)
@@ -196,7 +198,7 @@ struct Index {
           .onClick(() => { this.showQuote = false; })
       }
       .width('100%')
-      .padding({ left: 32, right: 32, top: 4, bottom: 10 })
+      .padding({ left: 32, right: 32, top: 12, bottom: 10 })
     }
   }
 
@@ -292,18 +294,18 @@ struct Index {
               .lineHeight(12)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.isToday(idx) ? C_ACCENT : C_INK_SOFT)
-              .margin({ top: 1 })
+              .margin({ top: 3 })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Center)
-          .padding({ top: 4, bottom: 4 })
+          .padding({ top: 4, bottom: 7 })
           // 原版 v2.2.1 真机截图：今日列为浅红底 + 红字 + 细红框（非实底白字）
           .backgroundColor(this.isToday(idx) ? C_ACCENT_SOFT : '#00000000')
           .border({ width: this.isToday(idx) ? 1 : 0, color: C_ACCENT })
         }, (label: string) => label)
       }
       .width('100%')
-      .padding({ left: 8, right: 8 })
+      .margin({ top: 10 })
       .border({ width: { bottom: 1 }, color: C_LINE })
 
       // 5 大节 × 7 天
@@ -325,7 +327,7 @@ struct Index {
               .fontColor(C_MUTED)
           }
           .width(36)
-          .height(80)
+          .height('100%')
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
 
@@ -339,7 +341,7 @@ struct Index {
               }, (c: CourseItem) => c.id.toString())
             }
             .layoutWeight(1)
-            .height(80)
+            .height('100%')
             .border({ width: { right: 1, bottom: 1 }, color: C_LINE })
             .onClick(() => {
               router.pushUrl({
@@ -350,6 +352,7 @@ struct Index {
           }, (label: string) => label)
         }
         .width('100%')
+        .layoutWeight(1)
       }, (p: PeriodTime) => p.period.toString())
 
       Text('左右滑动切换周次')
@@ -361,10 +364,8 @@ struct Index {
         .padding({ top: 6, bottom: 6 })
     }
     .width('100%')
-    .backgroundColor(C_CARD)
-    .borderRadius(12)
-    .margin({ left: 12, right: 12, top: 4, bottom: 16 })
-    .padding({ bottom: 6 })
+    .height('100%')
+    .backgroundColor(C_BG)
   }
 
   // ---------------- 学习通 tab（合规占位） ----------------
@@ -643,16 +644,16 @@ struct Index {
     .borderRadius(32)
     // 真毛玻璃：对导航背后的画面做模糊折射（原版 WaterLens 效果）
     // 灰度参数把背景去色，呈现原版那种灰蒙蒙的磨砂质感
-    .backdropBlur(18, { grayscale: [28, 28] })
-    // 灰白垂直渐变：模糊背景上叠半透明白+微灰，形成毛玻璃灰调
+    .backdropBlur(18)
+    // 灰白垂直渐变：顶部近白高光 + 下部灰调（实测原版 245→211，非纯白）
     .linearGradient({
       angle: 180,
-      colors: [['#66F2EFEC', 0.0], ['#3ADEDAD5', 1.0]]
+      colors: [['#FAF8F5', 0.0], ['#E8E6E3', 0.38], ['#D5D3D0', 1.0]]
     })
     .border({ width: 1, color: '#8CFFFFFF' })   // 白 0.55
     .clip(true)
-    .shadow({ radius: 14, color: '#33000000', offsetX: 0, offsetY: 4 })
-    .margin({ left: 24, right: 24, bottom: 10 })
+    .shadow({ radius: 16, color: '#12000000', offsetX: 0, offsetY: 4 })
+    .margin({ bottom: 10 })
     .onAreaChange((oldValue: Area, newValue: Area) => {
       this.navWidth = Number(newValue.width);
     })
@@ -662,12 +663,8 @@ struct Index {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
         if (this.activeTab === 0) {
-          Scroll() {
-            this.scheduleView()
-          }
-          .width('100%')
-          .height('100%')
-          .scrollable(ScrollDirection.Vertical)
+          // 不用 Scroll：原版课表按剩余高度均分行高（5 行铺满），滚动会让行高固定
+          this.scheduleView()
         } else if (this.activeTab === 1) {
           this.studyView()
         } else {
@@ -678,7 +675,12 @@ struct Index {
       .height('100%')
       .padding({ bottom: 84 })
 
-      this.liquidNav()
+      // 导航外层加 24dp 左右内边距（Stack 内子项 margin 会被忽略，改用 Row 包裹）
+      Row() {
+        this.liquidNav()
+      }
+      .width('100%')
+      .padding({ left: 24, right: 24 })
 
       if (this.showAllWeeks) {
         Column() {
@@ -696,5 +698,7 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(C_BG)
+    // 背景延伸进底部系统栏（手势条）区域，去掉底部白边；子元素位置不变
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
   }
 }
