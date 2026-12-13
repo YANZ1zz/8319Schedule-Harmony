@@ -36,11 +36,11 @@ struct Index {
   /** 底部导航系统符号：CalendarMonth / MenuBook / Person（对齐原版 Material 图标） */
   private tabSymbol(idx: number): Resource {
     if (idx === 0) {
-      return $r('sys.symbol.calendar');
+      return $r('sys.symbol.calendar_fill');      // 实心日历（原版 CalendarMonth）
     } else if (idx === 1) {
-      return $r('sys.symbol.book_open_fill');
+      return $r('sys.symbol.book_open_fill');     // 实心打开书本（原版 MenuBook）
     }
-    return $r('sys.symbol.person');
+    return $r('sys.symbol.person_fill');          // 实心头像（原版 Person）
   }
 
   aboutToAppear(): void {
@@ -552,17 +552,23 @@ struct Index {
     .height('100%')
   }
 
-  // ---------------- 液态玻璃底部导航（对齐 MainActivity BottomNav） ----------------
+  // ---------------- 液态玻璃底部导航（对齐 MainActivity.HyperOSNavigationBar） ----------------
+  // 原版参数：高64dp、左右padding24dp、白色渐变0.48→0.24、白边0.55、
+  //          液滴白色渐变0.62+0.35描边、图标22dp、间隙3dp、文字11sp。
   @Builder
   liquidNav() {
     Stack({ alignContent: Alignment.TopStart }) {
-      // 滑动液滴指示器
+      // 滑动液滴指示器（白色渐变填充 + 半透明白描边）
       if (this.navWidth > 0) {
         Column()
           .width(this.navWidth / 3 - 10)
           .height(54)
-          .backgroundColor('#9EFFFFFF')
           .borderRadius(27)
+          .linearGradient({
+            angle: 180,
+            colors: [['#9EFFFFFF', 0.0], ['#75FFFFFF', 1.0]]  // 白 0.62→0.46
+          })
+          .border({ width: 1, color: '#59FFFFFF' })            // 白 0.35
           .translate({ x: this.activeTab * (this.navWidth / 3) + 5, y: 5 })
           .animation({ duration: 280, curve: Curve.Smooth })
       }
@@ -572,13 +578,13 @@ struct Index {
           Column() {
             // 原版：图标 + 文字，选中态 accent。CalendarMonth / MenuBook / Person
             SymbolGlyph(this.tabSymbol(idx))
-              .fontSize(20)
+              .fontSize(22)
               .fontColor([this.activeTab === idx ? C_ACCENT : '#6B635C'])
             Text(label)
               .fontSize(11)
               .fontWeight(this.activeTab === idx ? FontWeight.Medium : FontWeight.Normal)
               .fontColor(this.activeTab === idx ? C_ACCENT : C_INK_SOFT)
-              .margin({ top: 2 })
+              .margin({ top: 3 })
           }
           .layoutWeight(1)
           .height('100%')
@@ -592,8 +598,15 @@ struct Index {
     .width('100%')
     .height(64)
     .borderRadius(32)
-    .backgroundColor('#3DFFFFFF')
-    .border({ width: 1, color: '#8CFFFFFF' })
+    // 真毛玻璃：对导航背后的画面做模糊折射（原版 WaterLens 效果）
+    // 灰度参数把背景去色，呈现原版那种灰蒙蒙的磨砂质感
+    .backdropBlur(18, { grayscale: [28, 28] })
+    // 灰白垂直渐变：模糊背景上叠半透明白+微灰，形成毛玻璃灰调
+    .linearGradient({
+      angle: 180,
+      colors: [['#66F2EFEC', 0.0], ['#3ADEDAD5', 1.0]]
+    })
+    .border({ width: 1, color: '#8CFFFFFF' })   // 白 0.55
     .clip(true)
     .shadow({ radius: 14, color: '#33000000', offsetX: 0, offsetY: 4 })
     .margin({ left: 24, right: 24, bottom: 10 })
