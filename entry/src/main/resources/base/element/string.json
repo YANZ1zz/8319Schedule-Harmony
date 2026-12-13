@@ -1,0 +1,11 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "江理课程表鸿蒙版" },
+    { "name": "EntryAbility_desc", "value": "江理课程表" },
+    { "name": "permission_internet", "value": "用于教务数据导入与检查更新" },
+    { "name": "EntryFormAbility_label", "value": "江理课表卡片" },
+    { "name": "EntryFormAbility_desc", "value": "桌面课表卡片" },
+    { "name": "widget_display_name", "value": "今日课表" },
+    { "name": "widget_desc", "value": "展示今天第一节课" }
+  ]
+}

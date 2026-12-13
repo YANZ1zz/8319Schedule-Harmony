@@ -1,0 +1,24 @@
+#!/bin/sh
+# Conventional Commits 校验钩子
+# 启用：git config core.hooksPath .githooks
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+
+# 允许 merge/revert 自动生成的提交
+case "$FIRST_LINE" in
+  Merge*|Revert*|revert:*) exit 0 ;;
+esac
+
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert)(\([A-Za-z0-9._-]+\))?!?: .{1,50}$'
+
+if ! printf '%s' "$FIRST_LINE" | grep -Eq "$PATTERN"; then
+  echo ""
+  echo "  ✗ Commit message 不符合 Conventional Commits 规范"
+  echo "  当前: $FIRST_LINE"
+  echo "  正确: <type>(<scope>): <subject>"
+  echo "  例:   feat(share): 实现 SCD v3 分享码编解码"
+  echo "  type: feat|fix|docs|style|refactor|perf|test|chore|build|ci|revert"
+  echo ""
+  exit 1
+fi
+exit 0

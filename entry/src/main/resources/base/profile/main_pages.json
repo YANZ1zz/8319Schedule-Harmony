@@ -1,0 +1,10 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/CourseEditor",
+    "pages/ImportPage",
+    "pages/SettingsPage",
+    "pages/SharePage",
+    "pages/OtherInfoPage"
+  ]
+}

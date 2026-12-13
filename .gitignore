@@ -1,0 +1,43 @@
+# ===== HarmonyOS / hvigor 构建产物 =====
+entry/build/
+**/build/
+.hvigor/
+.cxx/
+node_modules/
+oh_modules/
+oh_modules/.ohpm/
+*.hap
+*.app
+*.hsp
+*.har
+
+# ===== 本地环境配置（含本机 SDK 路径，禁止提交）=====
+local.properties
+
+# ===== 签名材料（含密钥，绝对禁止提交）=====
+*.p12
+*.cer
+*.p7b
+*.keystore
+*.jks
+signing/
+key/
+*.provisionprofile
+
+# ===== IDE / 系统 =====
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ===== 日志与临时 =====
+*.log
+build*.log
+*.tmp
+.temp/
+
+# ===== 隐私/抓包数据（安全红线）=====
+cookies*.txt
+*.har.bak
+capture/

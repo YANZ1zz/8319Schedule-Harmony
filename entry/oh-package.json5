@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "江理课程表鸿蒙版主模块",
+  "main": "",
+  "author": "yanz1zz",
+  "license": "GPL-3.0-only",
+  "dependencies": {}
+}

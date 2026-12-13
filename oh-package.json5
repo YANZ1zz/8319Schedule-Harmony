@@ -1,0 +1,13 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "8319schedule-harmony",
+  "description": "江理课程表鸿蒙版 - 基于 8319Schedule 复刻",
+  "main": "",
+  "author": "yanz1zz",
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "pako": "2.1.0"
+  },
+  "devDependencies": {},
+  "dynamicDependencies": {}
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+# 推送前红线检查：禁止误提交签名材料/隐私数据
+# 启用：git config core.hooksPath .githooks
+
+BLOCKED=$(git diff --cached --name-only 2>/dev/null | grep -Ei '\.(p12|cer|p7b|jks|keystore|provisionprofile)$|local\.properties$|cookie.*\.txt$|capture/' || true)
+
+if [ -n "$BLOCKED" ]; then
+  echo ""
+  echo "  ✗ 检测到禁止提交的文件，推送已阻止："
+  echo "$BLOCKED" | sed 's/^/      /'
+  echo "  请从提交中移除（证书/Cookie/本机配置），这些属于安全红线。"
+  echo ""
+  exit 1
+fi
+
+echo "  ✓ pre-push 红线检查通过"
+exit 0
