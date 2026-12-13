@@ -5,6 +5,7 @@
     "pages/ImportPage",
     "pages/SettingsPage",
     "pages/ScheduleSettingsPage",
+    "pages/AppearancePage",
     "pages/SharePage",
     "pages/OtherInfoPage",
     "pages/ChaoxingHome",

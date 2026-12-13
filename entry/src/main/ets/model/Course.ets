@@ -28,6 +28,12 @@ export interface SemesterSettings {
   maxWeeks: number;
   periodTimes: PeriodTime[];
   showWeekend: boolean;
+  // ---- 外观（对应原版 AppThemeManager / DataStore）----
+  accent?: string;            // 主题色 #AARRGGBB，默认 #FFE54728
+  bgMode?: string;            // warm | gray | white
+  transparentCards?: boolean; // 课程卡片透明
+  cardAlpha?: number;         // 卡片不透明度 0.15~1
+  bgImage?: string;           // 背景图沙箱路径
 }
 
 export const DEFAULT_PERIOD_TIMES: PeriodTime[] = [
@@ -44,7 +50,12 @@ export function defaultSettings(): SemesterSettings {
     endDate: 0,
     maxWeeks: 20,
     periodTimes: DEFAULT_PERIOD_TIMES.slice(),
-    showWeekend: true
+    showWeekend: true,
+    accent: '#FFE54728',
+    bgMode: 'warm',
+    transparentCards: false,
+    cardAlpha: 1,
+    bgImage: ''
   };
 }
 

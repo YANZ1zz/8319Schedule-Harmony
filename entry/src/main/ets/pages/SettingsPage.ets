@@ -94,7 +94,7 @@ struct SettingsPage {
           this.sectionLabel('外观')
           Column() {
             this.settingRow($rawfile('ic_palette.svg'), '界面设置', '主题色、底色与自定义调色', C_ACCENT, () => {
-              promptAction.showToast({ message: '界面设置页复刻中' });
+              router.pushUrl({ url: 'pages/AppearancePage' });
             })
           }
           .width('100%')
