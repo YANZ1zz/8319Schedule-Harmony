@@ -43,7 +43,8 @@ export function weekDates(startDateMs: number, week: number): string[] {
   for (let i: number = 0; i < 7; i++) {
     const d: Date = new Date(base.getTime());
     d.setDate(d.getDate() + i);
-    result.push(`${d.getMonth() + 1}/${d.getDate()}`);
+    // 原版 v2.2.1 表头日期格式为 M-d（如 12-7），非早期源码的 M/d
+    result.push(`${d.getMonth() + 1}-${d.getDate()}`);
   }
   return result;
 }

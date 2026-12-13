@@ -21,6 +21,7 @@ import {
 struct Index {
   @State week: number = 1;
   @State realWeek: number = 1;
+  @State initialized: boolean = false;
   @State courses: CourseItem[] = [];
   @State settings: SemesterSettings = defaultSettings();
   @State dates: string[] = [];
@@ -31,6 +32,16 @@ struct Index {
 
   private tabLabels: string[] = ['课表', '学习通', '我的'];
   private quote: string = dailyQuote();
+
+  /** 底部导航系统符号：CalendarMonth / MenuBook / Person（对齐原版 Material 图标） */
+  private tabSymbol(idx: number): Resource {
+    if (idx === 0) {
+      return $r('sys.symbol.calendar');
+    } else if (idx === 1) {
+      return $r('sys.symbol.book_open_fill');
+    }
+    return $r('sys.symbol.person');
+  }
 
   aboutToAppear(): void {
     this.refresh();
@@ -45,8 +56,10 @@ struct Index {
     this.settings = courseStore.settings;
     this.courses = courseStore.courses.slice();
     this.realWeek = calculateCurrentWeek(this.settings.startDate, this.settings.maxWeeks);
-    if (this.week < 1 || this.week > this.settings.maxWeeks) {
+    // 原版：冷启动默认定位到当前真实周（第 15 周），而非第 1 周
+    if (!this.initialized) {
       this.week = this.realWeek;
+      this.initialized = true;
     }
     this.dates = weekDates(this.settings.startDate, this.week);
   }
@@ -120,7 +133,7 @@ struct Index {
           .fontWeight(FontWeight.Medium)
           .fontColor(C_INK)
         Row() {
-          Text(`第 ${chineseNumber(this.week)} 周`)
+          Text(`第 ${this.week} 周`)
             .fontSize(11)
             .fontColor(C_INK_SOFT)
           Text(' ▾')
@@ -255,22 +268,23 @@ struct Index {
         Text('').width(36)
         ForEach(WEEK_LABELS, (label: string, idx: number) => {
           Column() {
-            Text(label.replace('周', ''))
+            Text(label)
               .fontSize(10)
               .lineHeight(11)
               .fontWeight(this.isToday(idx) ? FontWeight.Medium : FontWeight.Medium)
-              .fontColor(this.isToday(idx) ? C_ACCENT : C_MUTED)
+              .fontColor(this.isToday(idx) ? '#FFFFFF' : C_MUTED)
             Text(this.dates.length > idx ? this.dates[idx] : '')
               .fontSize(11)
               .lineHeight(12)
               .fontWeight(FontWeight.Medium)
-              .fontColor(this.isToday(idx) ? C_ACCENT : C_INK_SOFT)
+              .fontColor(this.isToday(idx) ? '#FFFFFF' : C_INK_SOFT)
               .margin({ top: 1 })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Center)
           .padding({ top: 4, bottom: 4 })
-          .backgroundColor(this.isToday(idx) ? C_ACCENT_SOFT : '#00000000')
+          // 原版 v2.2.1：今日列为 accent 实底白字方块，非早期源码的 10% 透明
+          .backgroundColor(this.isToday(idx) ? C_ACCENT : '#00000000')
         }, (label: string) => label)
       }
       .width('100%')
@@ -556,10 +570,15 @@ struct Index {
       Row() {
         ForEach(this.tabLabels, (label: string, idx: number) => {
           Column() {
+            // 原版：图标 + 文字，选中态 accent。CalendarMonth / MenuBook / Person
+            SymbolGlyph(this.tabSymbol(idx))
+              .fontSize(20)
+              .fontColor([this.activeTab === idx ? C_ACCENT : '#6B635C'])
             Text(label)
-              .fontSize(13)
+              .fontSize(11)
               .fontWeight(this.activeTab === idx ? FontWeight.Medium : FontWeight.Normal)
               .fontColor(this.activeTab === idx ? C_ACCENT : C_INK_SOFT)
+              .margin({ top: 2 })
           }
           .layoutWeight(1)
           .height('100%')

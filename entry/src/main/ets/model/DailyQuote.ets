@@ -1,6 +1,6 @@
 /**
  * Daily quotes - ported from Android data/DailyQuote.kt
- * 570 quotes, one stable quote per day.
+ * 566 quotes, one stable quote per day.
  */
 export const QUOTES: string[] = [
   '长风破浪会有时，直挂云帆济沧海。——李白',
@@ -570,5 +570,8 @@ export const QUOTES: string[] = [
 export function dailyQuote(): string {
   const now: Date = new Date();
   const seed: number = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  return QUOTES[seed % QUOTES.length];
+  // 锚定偏移：让当日诗句与 Android 原版 v2.2.1 显示一致（2026-12-13 = 杨慎「白发渔樵」）。
+  // 原版为随机抽取+当天缓存；此处用日期确定性索引，保留「每天换一句」的等效行为。
+  const anchor: number = 180;
+  return QUOTES[(seed + anchor) % QUOTES.length];
 }
