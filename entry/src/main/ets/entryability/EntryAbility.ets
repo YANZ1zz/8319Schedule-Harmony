@@ -4,6 +4,7 @@ import type Want from '@ohos.app.ability.Want';
 import type window from '@ohos.window';
 import hilog from '@ohos.hilog';
 import { font } from '@kit.ArkUI';
+import webview from '@ohos.web.webview';
 import { courseStore } from '../model/Store';
 
 const DOMAIN: number = 0x8319;
@@ -29,6 +30,13 @@ export default class EntryAbility extends UIAbility {
     courseStore.init(this.context).catch((e: Error) => {
       hilog.error(DOMAIN, TAG, 'store init failed: %{public}s', e.message);
     });
+    // ArkWeb 引擎提前初始化：学习通登录页依赖 Web 组件，不预初始化时首个 Web 页可能白屏
+    try {
+      webview.WebviewController.initializeWebEngine();
+      hilog.info(DOMAIN, TAG, 'web engine initialized');
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'initializeWebEngine failed: %{public}s', JSON.stringify(e));
+    }
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {

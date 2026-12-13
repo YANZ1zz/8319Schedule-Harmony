@@ -5,6 +5,8 @@
     "pages/ImportPage",
     "pages/SettingsPage",
     "pages/SharePage",
-    "pages/OtherInfoPage"
+    "pages/OtherInfoPage",
+    "pages/ChaoxingHome",
+    "pages/ChaoxingLogin"
   ]
 }

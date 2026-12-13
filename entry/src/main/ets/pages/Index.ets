@@ -4,6 +4,7 @@ import { CourseItem, SemesterSettings, defaultSettings, DEFAULT_PERIOD_TIMES, Pe
 import { calculateCurrentWeek, weekDates, WEEK_LABELS, chineseNumber } from '../model/WeekCalculator';
 import { dailyQuote } from '../model/DailyQuote';
 import { CourseCardView } from '../components/CourseCard';
+import { CxAuth } from '../chaoxing/CxAuth';
 import {
   C_BG, C_CARD, C_INK, C_INK_SOFT, C_MUTED, C_LINE, C_LINE_STRONG,
   C_ACCENT, C_ACCENT_SOFT, FONT_REGULAR, FONT_MEDIUM
@@ -29,6 +30,7 @@ struct Index {
   @State showAllWeeks: boolean = false;
   @State showQuote: boolean = true;
   @State navWidth: number = 0;
+  @State cxLoggedIn: boolean = false;
 
   private tabLabels: string[] = ['课表', '学习通', '我的'];
   private quote: string = dailyQuote();
@@ -53,6 +55,13 @@ struct Index {
 
   private async refresh(): Promise<void> {
     await courseStore.load();
+    // 学习通登录态：决定 tab 上显示「登录学习通」还是「已连接」
+    try {
+      await CxAuth.init(getContext(this));
+      this.cxLoggedIn = CxAuth.isLoggedIn();
+    } catch (e) {
+      this.cxLoggedIn = false;
+    }
     this.settings = courseStore.settings;
     this.courses = courseStore.courses.slice();
     this.realWeek = calculateCurrentWeek(this.settings.startDate, this.settings.maxWeeks);
@@ -381,29 +390,56 @@ struct Index {
         .padding({ left: 20, right: 20, top: 16, bottom: 14 })
 
       Column() {
-        Text('鸿蒙版暂不提供学习通登录与数据抓取')
-          .fontFamily(FONT_REGULAR)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(C_INK)
-        Text('该功能涉及第三方账号 Cookie 与授权，出于隐私与应用上架合规考虑未包含在本版本中。')
-          .fontFamily(FONT_REGULAR)
-          .fontSize(12)
-          .fontColor(C_INK_SOFT)
-          .margin({ top: 10 })
-          .lineHeight(18)
-        Text('考试、成绩、培养方案等数据，可在「我的 → 学习信息」中从教务页面 HTML 导入。')
-          .fontFamily(FONT_REGULAR)
-          .fontSize(12)
-          .fontColor(C_INK_SOFT)
-          .margin({ top: 10 })
-          .lineHeight(18)
+        Row() {
+          Stack() {
+            Circle()
+              .width(44)
+              .height(44)
+              .fill(C_ACCENT_SOFT)
+            Text(this.cxLoggedIn ? '学' : '通')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(18)
+              .fontColor(C_ACCENT)
+          }
+          .width(44)
+          .height(44)
+
+          Column() {
+            Text(this.cxLoggedIn ? '已连接学习通' : '登录学习通')
+              .fontFamily(FONT_MEDIUM)
+              .fontSize(15)
+              .fontColor(C_INK)
+            Text(this.cxLoggedIn ? '课程 · 作业 · 考试 可同步' : '同步课程、待办作业与考试')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(11)
+              .fontColor(C_MUTED)
+              .margin({ top: 4 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          .margin({ left: 12 })
+
+          Text('›')
+            .fontFamily(FONT_REGULAR)
+            .fontSize(18)
+            .fontColor(C_MUTED)
+        }
+        .width('100%')
+        .backgroundColor(C_CARD)
+        .borderRadius(12)
+        .padding(16)
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/ChaoxingHome' });
+        })
       }
       .width('100%')
-      .backgroundColor(C_CARD)
-      .borderRadius(12)
-      .padding(18)
-      .margin({ left: 12, right: 12 })
+      .padding({ left: 12, right: 12 })
+
+      Text('登录在官方页面完成，本应用只保存 cookie，不接触账号密码。')
+        .fontFamily(FONT_REGULAR)
+        .fontSize(11)
+        .fontColor(C_MUTED)
+        .padding({ left: 18, right: 18, top: 10 })
     }
     .width('100%')
     .height('100%')
