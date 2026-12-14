@@ -1062,6 +1062,14 @@ struct Index {
   @Builder
   liquidNav() {
     Stack({ alignContent: Alignment.TopStart }) {
+      // 底部极淡的黑（6%）渐变：补回玻璃厚度，避免整块发白发飘
+      Column()
+        .width('100%')
+        .height('100%')
+        .linearGradient({
+          angle: 180,
+          colors: [['#00000000', 0.30], ['#00000000', 0.55], ['#14000000', 1.0]]
+        })
       // 滑动液滴指示器（白色渐变填充 + 半透明白描边）
       if (this.navWidth > 0) {
         Column()
