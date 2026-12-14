@@ -110,7 +110,7 @@ struct SettingsPage {
             })
             this.divider()
             this.settingRow($rawfile('ic_widgets.svg'), '桌面小部件', '课程表、今日课程小部件', C_ACCENT, () => {
-              promptAction.showToast({ message: '小部件设置页复刻中' });
+              router.pushUrl({ url: 'pages/WidgetsPage' });
             })
           }
           .width('100%')

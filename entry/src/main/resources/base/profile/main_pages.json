@@ -5,6 +5,7 @@
     "pages/ImportPage",
     "pages/SettingsPage",
     "pages/ScheduleSettingsPage",
+    "pages/WidgetsPage",
     "pages/AppearancePage",
     "pages/SharePage",
     "pages/OtherInfoPage",
