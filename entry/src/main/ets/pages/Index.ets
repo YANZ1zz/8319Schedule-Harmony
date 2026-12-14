@@ -1070,7 +1070,7 @@ struct Index {
           .borderRadius(27)
           .linearGradient({
             angle: 180,
-            colors: [['#9EFFFFFF', 0.0], ['#75FFFFFF', 1.0]]  // 白 0.62→0.46
+            colors: [['#A6FFFFFF', 0.0], ['#96FFFFFF', 1.0]]  // 原版实心白 0.62
           })
           .border({ width: 1, color: '#59FFFFFF' })            // 白 0.35
           .translate({ x: this.activeTab * (this.navWidth / 3) + 5, y: 5 })
@@ -1107,11 +1107,12 @@ struct Index {
     .borderRadius(32)
     // 真毛玻璃：对导航背后的画面做模糊折射（原版 WaterLens 效果）
     // 灰度参数把背景去色，呈现原版那种灰蒙蒙的磨砂质感
-    .backdropBlur(18)
-    // 灰白垂直渐变：顶部近白高光 + 下部灰调（实测原版 245→211，非纯白）
+    // 原版 WaterLens：模糊 + 折射，底色是 White 0.48 → 0.24 的半透明渐变
+    .backdropBlur(28)
+    // 半透明白渐变（0.56 → 0.20）：顶部留高光，底部接近全透，让底层内容真正透出来
     .linearGradient({
       angle: 180,
-      colors: [['#FAF8F5', 0.0], ['#E8E6E3', 0.38], ['#D5D3D0', 1.0]]
+      colors: [['#8FFFFFFF', 0.0], ['#6BFFFFFF', 0.5], ['#33FFFFFF', 1.0]]
     })
     .border({ width: 1, color: '#8CFFFFFF' })   // 白 0.55
     .clip(true)
