@@ -1,5 +1,7 @@
 import router from '@ohos.router';
 import promptAction from '@ohos.promptAction';
+import curves from '@ohos.curves';
+import window from '@ohos.window';
 import { courseStore } from '../model/Store';
 import { CourseItem, SemesterSettings, defaultSettings, DEFAULT_PERIOD_TIMES, PeriodTime } from '../model/Course';
 import { calculateCurrentWeek, weekDates, WEEK_LABELS, chineseNumber } from '../model/WeekCalculator';
@@ -29,6 +31,9 @@ struct Index {
   @State dates: string[] = [];
   @State activeTab: number = 0;
   @State showAllWeeks: boolean = false;
+  // 周次弹层（对齐原版 StudioDialog）：弹簧缩放进入 + 淡出
+  @State wpScale: number = 0.92;
+  @State wpAlpha: number = 0;
   @State showQuote: boolean = true;
   @State navWidth: number = 0;
   @State cxLoggedIn: boolean = false;
@@ -93,10 +98,59 @@ struct Index {
     this.dates = weekDates(this.settings.startDate, w);
   }
 
+  // 原版 StudioDialog：spring(DampingRatioMediumBouncy, StiffnessMedium) 0.92→1，
+  // alpha tween(180)；关闭先缩回 0.92 再执行动作（延迟 160ms）
+  /** 弹层打开时把状态栏底色压成与遮罩一致（原版 Dialog 的 dim 覆盖全屏） */
+  private dimStatusBar(on: boolean): void {
+    try {
+      window.getLastWindow(getContext(this)).then((win: window.Window) => {
+        win.setWindowSystemBarProperties({
+          statusBarColor: on ? '#FF636260' : '#FFF8F4EF',
+          statusBarContentColor: on ? '#FF2A2622' : '#FF281E17'
+        });
+      }).catch(() => {});
+    } catch (e) {
+    }
+  }
+
+  private openWeekPicker(): void {
+    this.dimStatusBar(true);
+    this.wpScale = 0.92;
+    this.wpAlpha = 0;
+    this.showAllWeeks = true;
+    animateTo({ duration: 200, curve: Curve.EaseOut }, () => {
+      this.wpAlpha = 1;
+    });
+    animateTo({ duration: 460, curve: curves.springMotion(0.42, 0.5) }, () => {
+      this.wpScale = 1;
+    });
+  }
+
+  private closeWeekPicker(after?: () => void): void {
+    if (!this.showAllWeeks) {
+      return;
+    }
+    animateTo({ duration: 160, curve: Curve.EaseIn }, () => {
+      this.wpScale = 0.92;
+      this.wpAlpha = 0;
+    });
+    setTimeout(() => {
+      this.showAllWeeks = false;
+      this.dimStatusBar(false);
+      if (after) {
+        after();
+      }
+    }, 168);
+  }
+
   private goWeek(week: number): void {
-    this.week = week;
-    this.dates = weekDates(this.settings.startDate, week);
-    this.showAllWeeks = false;
+    this.closeWeekPicker(() => {
+      // 原版 closeWith { pagerState.scrollToPage(week-1) }：弹层缩回后再翻页
+      animateTo({ duration: 240, curve: Curve.Smooth }, () => {
+        this.week = week;
+        this.dates = weekDates(this.settings.startDate, week);
+      });
+    });
   }
 
   private openEditor(course?: CourseItem): void {
@@ -123,13 +177,21 @@ struct Index {
     return `${now.getMonth() + 1}月${now.getDate()}日 · ${WEEK_LABELS[this.todayIndex()]}`;
   }
 
-  private coursesForCell(day: number, period: number): CourseItem[] {
+  private coursesForCell(day: number, period: number, week: number): CourseItem[] {
     const weekCourses: CourseItem[] = this.courses.filter(
-      (c: CourseItem) => c.weekNumber === this.week && c.dayOfWeek === day
+      (c: CourseItem) => c.weekNumber === week && c.dayOfWeek === day
     );
     return weekCourses.filter(
       (c: CourseItem) => c.startPeriod <= period && c.endPeriod >= period
     );
+  }
+
+  private datesFor(week: number): string[] {
+    return weekDates(this.settings.startDate, week);
+  }
+
+  private isTodayFor(week: number, idx: number): boolean {
+    return week === this.realWeek && idx === this.todayIndex();
   }
 
   private weekNumbers(): number[] {
@@ -165,7 +227,7 @@ struct Index {
         .border({ width: 1, color: C_LINE_STRONG, radius: 100 })
         .padding({ left: 13, right: 9, top: 4, bottom: 4 })
         .margin({ top: 10 })
-        .onClick(() => { this.showAllWeeks = true; })
+        .onClick(() => this.openWeekPicker())
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
@@ -219,81 +281,113 @@ struct Index {
     }
   }
 
-  // ---------------- 周次选择弹窗（对齐 WeekPickerDialog，4×5 方角） ----------------
+  // ---------------- 周次选择弹窗（对齐 WeekPickerDialog + StudioDialog） ----------------
+  // 原版实测：居中 320×304.5dp 方角卡片；底色 StudioCard@90% + accent@10%，
+  //          1dp accent@55% 描边，padding 20；5×4 方格 48.5×32.9、间隙 9.3、1dp line 描边。
+  //          标题 18sp/SemiBold，副标题 11sp，本周按钮 1dp accent 方框，提示 10sp。
   @Builder
   weekPicker() {
-    Column() {
-      Row() {
-        Column() {
-          Text('选择周次')
-            .fontFamily(FONT_REGULAR)
-          .fontSize(18)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(C_INK)
-          Text(`当前第 ${this.week} 周`)
-            .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-            .fontColor(C_MUTED)
-            .margin({ top: 3 })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        Row() {
-          Text('本周')
-            .fontFamily(FONT_REGULAR)
-          .fontSize(11)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(C_ACCENT)
-        }
-        .border({ width: 1, color: C_ACCENT })
-        .padding({ left: 12, right: 12, top: 5, bottom: 5 })
-        .onClick(() => this.goWeek(this.realWeek))
-      }
-      .width('100%')
-      .padding({ left: 18, right: 18, bottom: 18 })
-
-      Grid() {
-        ForEach(this.weekNumbers(), (w: number) => {
-          GridItem() {
-            Text(`${w}`)
-              .fontFamily(FONT_REGULAR)
-          .fontSize(14)
-              .fontWeight(w === this.week ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(w === this.week ? C_CARD : C_INK)
-              .textAlign(TextAlign.Center)
-              .width('100%')
-              .height('100%')
-          }
-          .backgroundColor(w === this.week ? C_ACCENT : '#00000000')
-          .border({ width: 1, color: w === this.week ? C_ACCENT : C_LINE })
-          .onClick(() => this.goWeek(w))
-        }, (w: number) => w.toString())
-      }
-      .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
-      .rowsTemplate('1fr 1fr 1fr 1fr')
-      .width('100%')
-      .height(220)
-      .padding({ left: 18, right: 18 })
-
-      Text('点击周次直接切换，左右滑动课表也可以翻周')
-        .fontFamily(FONT_REGULAR)
-        .fontSize(10)
-        .fontColor(C_MUTED)
-        .textAlign(TextAlign.Center)
+    Stack() {
+      // StudioCard.copy(alpha = 0.90f) —— 半透暖白，透出下方 60% 黑遮罩
+      Column()
         .width('100%')
-        .margin({ top: 10, bottom: 14 })
+        .height('100%')
+        .backgroundColor('#E6FEFBF8')
+      // overlayColor = StudioAccent.copy(alpha = 0.10f)
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#1AE54728')
+
+      Column() {
+        // 标题行（原版 Row 实测高 46.6dp）
+        Row() {
+          Column() {
+            Text('选择周次')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(18)
+              .lineHeight(26.6)
+              .fontWeight(FontWeight.Normal)
+              .fontColor(C_INK)
+            Text(`当前第 ${this.week} 周`)
+              .fontFamily(FONT_REGULAR)
+              .fontSize(11)
+              .lineHeight(16.3)
+              .fontColor(C_MUTED)
+              .margin({ top: 3 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Row() {
+            Text('本周')
+              .fontFamily(FONT_REGULAR)
+              .fontSize(11)
+              .lineHeight(16.3)
+              .fontWeight(FontWeight.Normal)
+              .fontColor(C_ACCENT)
+          }
+          .border({ width: 1, color: C_ACCENT })
+          .padding({ left: 12, right: 12, top: 7.7, bottom: 7.7 })
+          .onClick(() => this.goWeek(this.realWeek))
+        }
+        .width('100%')
+        .height(46.6)
+
+        // 5×4 方格：宽 48.5、高 32.9、横纵间隙 9.34
+        Column({ space: 9.34 }) {
+          ForEach([0, 1, 2, 3], (row: number) => {
+            Row({ space: 9.34 }) {
+              ForEach([0, 1, 2, 3, 4], (col: number) => {
+                Text(`${row * 5 + col + 1}`)
+                  .fontFamily(FONT_REGULAR)
+                  .fontSize(14)
+                  .fontWeight(FontWeight.Normal)
+                  .fontColor((row * 5 + col + 1) === this.week ? C_CARD : C_INK)
+                  .textAlign(TextAlign.Center)
+                  .layoutWeight(1)
+                  .height(32.9)
+                  .backgroundColor((row * 5 + col + 1) === this.week ? C_ACCENT : '#00000000')
+                  .border({ width: 1, color: (row * 5 + col + 1) === this.week ? C_ACCENT : C_LINE })
+                  .onClick(() => this.goWeek(row * 5 + col + 1))
+              }, (col: number) => `wc${col}`)
+            }
+            .width('100%')
+            .height(32.9)
+          }, (row: number) => `wr${row}`)
+        }
+        .width('100%')
+        .margin({ top: 22.7 })
+
+        Text('点击周次直接切换，左右滑动课表也可以翻周')
+          .fontFamily(FONT_REGULAR)
+          .fontSize(10)
+          .lineHeight(14.8)
+          .fontColor(C_MUTED)
+          .textAlign(TextAlign.Center)
+          .width('100%')
+          .margin({ top: 15.6 })
+      }
+      .width('100%')
+      .height('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding({ left: 20, right: 20, top: 20 })
     }
-    .width('100%')
-    .backgroundColor(C_CARD)
+    .width(321.7)
+    .height(306.2)
+    .border({ width: 1, color: '#8CE54728' })
+    // 原版 Dialog 居中于「状态栏以下」的窗口区（视觉中心下移半个状态栏）
+    .offset({ y: 14.4 })
+    .scale({ x: this.wpScale, y: this.wpScale })
+    .opacity(this.wpAlpha)
   }
 
   // ---------------- 课表页 ----------------
+  // 对齐原版 HorizontalPager：header / 诗句固定，周表头 + 5×7 网格随周翻页，
+  // 到第一周 / 最后周继续滑动时由 Spring 边效回弹。
   @Builder
-  scheduleView() {
+  weekPage(w: number) {
     Column() {
-      this.headerView()
-      this.quoteBanner()
-
       // 周几表头（与课程网格左侧时间列同宽对齐）
       Row() {
         Text('').width(36)
@@ -301,24 +395,24 @@ struct Index {
           Column() {
             Text(label)
               .fontFamily(FONT_REGULAR)
-          .fontSize(10)
+              .fontSize(10)
               .lineHeight(11)
               .fontWeight(FontWeight.Medium)
-              .fontColor(this.isToday(idx) ? C_ACCENT : C_MUTED)
-            Text(this.dates.length > idx ? this.dates[idx] : '')
+              .fontColor(this.isTodayFor(w, idx) ? C_ACCENT : C_MUTED)
+            Text(this.datesFor(w).length > idx ? this.datesFor(w)[idx] : '')
               .fontFamily(FONT_REGULAR)
-          .fontSize(11)
+              .fontSize(11)
               .lineHeight(12)
               .fontWeight(FontWeight.Medium)
-              .fontColor(this.isToday(idx) ? C_ACCENT : C_INK_SOFT)
+              .fontColor(this.isTodayFor(w, idx) ? C_ACCENT : C_INK_SOFT)
               .margin({ top: 3 })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Center)
           .padding({ top: 4, bottom: 7 })
           // 原版 v2.2.1 真机截图：今日列为浅红底 + 红字 + 细红框（非实底白字）
-          .backgroundColor(this.isToday(idx) ? C_ACCENT_SOFT : '#00000000')
-          .border({ width: this.isToday(idx) ? 1 : 0, color: C_ACCENT })
+          .backgroundColor(this.isTodayFor(w, idx) ? C_ACCENT_SOFT : '#00000000')
+          .border({ width: this.isTodayFor(w, idx) ? 1 : 0, color: C_ACCENT })
         }, (label: string) => label)
       }
       .width('100%')
@@ -331,16 +425,16 @@ struct Index {
           Column() {
             Text(`${row + 1}`)
               .fontFamily(FONT_REGULAR)
-          .fontSize(13)
+              .fontSize(13)
               .fontWeight(FontWeight.Medium)
               .fontColor(C_INK)
             Text(p.startTime)
               .fontFamily(FONT_REGULAR)
-          .fontSize(8)
+              .fontSize(8)
               .fontColor(C_MUTED)
             Text(p.endTime)
               .fontFamily(FONT_REGULAR)
-          .fontSize(8)
+              .fontSize(8)
               .fontColor(C_MUTED)
           }
           .width(36)
@@ -350,7 +444,7 @@ struct Index {
 
           ForEach(WEEK_LABELS, (label: string, day: number) => {
             Stack() {
-              ForEach(this.coursesForCell(day + 1, row + 1), (c: CourseItem) => {
+              ForEach(this.coursesForCell(day + 1, row + 1, w), (c: CourseItem) => {
                 CourseCardView({
                   course: c,
                   onTap: (item: CourseItem) => this.openEditor(item)
@@ -363,7 +457,7 @@ struct Index {
             .onClick(() => {
               router.pushUrl({
                 url: 'pages/CourseEditor',
-                params: { id: 0, week: this.week, day: day + 1, period: row + 1 }
+                params: { id: 0, week: w, day: day + 1, period: row + 1 }
               });
             })
           }, (label: string) => label)
@@ -379,6 +473,37 @@ struct Index {
         .textAlign(TextAlign.Center)
         .width('100%')
         .padding({ top: 6, bottom: 6 })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  scheduleView() {
+    Column() {
+      this.headerView()
+      this.quoteBanner()
+
+      Swiper() {
+        ForEach(this.weekNumbers(), (w: number) => {
+          this.weekPage(w)
+        }, (w: number) => `w${w}_${this.courses.length}_${this.settings.maxWeeks}`)
+      }
+      .index(this.week - 1)
+      .loop(false)
+      .indicator(false)
+      .duration(260)
+      .curve(Curve.Smooth)
+      // 滑到首/末周继续拖动：弹簧回弹（原版 overscroll 效果）
+      .effectMode(EdgeEffect.Spring)
+      .cachedCount(1)
+      .layoutWeight(1)
+      .onChange((idx: number) => {
+        if (idx + 1 !== this.week) {
+          this.week = idx + 1;
+          this.dates = weekDates(this.settings.startDate, this.week);
+        }
+      })
     }
     .width('100%')
     .height('100%')
@@ -1020,13 +1145,18 @@ struct Index {
       .width('100%')
       .padding({ left: 24, right: 24 })
 
+      // 遮罩：Compose Dialog 默认 dimAmount 0.6（黑 60%），带淡入淡出
       if (this.showAllWeeks) {
-        Column() {
-          Row()
+        Stack({ alignContent: Alignment.Center }) {
+          Column()
             .width('100%')
-            .layoutWeight(1)
-            .backgroundColor('#66000000')
-            .onClick(() => { this.showAllWeeks = false; })
+            .height('100%')
+            .backgroundColor('#99000000')
+            .opacity(this.wpAlpha)
+            // 遮罩延伸进状态栏，对齐原版 Dialog 全屏 dim
+            .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
+            .onClick(() => this.closeWeekPicker())
+
           this.weekPicker()
         }
         .width('100%')
