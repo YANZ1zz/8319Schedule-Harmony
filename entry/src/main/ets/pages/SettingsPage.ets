@@ -122,7 +122,7 @@ struct SettingsPage {
           this.sectionLabel('提醒')
           Column() {
             this.settingRow($rawfile('ic_notifications.svg'), '通知设置', '上课提醒、实时通知与每日摘要', C_ACCENT, () => {
-              promptAction.showToast({ message: '通知设置页复刻中' });
+              router.pushUrl({ url: 'pages/NotificationSettingsPage' });
             })
           }
           .width('100%')

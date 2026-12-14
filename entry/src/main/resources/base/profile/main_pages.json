@@ -6,6 +6,7 @@
     "pages/SettingsPage",
     "pages/ScheduleSettingsPage",
     "pages/WidgetsPage",
+    "pages/NotificationSettingsPage",
     "pages/AppearancePage",
     "pages/SharePage",
     "pages/OtherInfoPage",
